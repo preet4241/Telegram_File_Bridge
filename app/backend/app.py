@@ -11,6 +11,7 @@ CORS(app)
 UPLOAD_FOLDER = '../uploads'
 ALLOWED_EXTENSIONS = {'pdf', 'txt', 'png', 'jpg', 'jpeg', 'gif', 'zip', 'rar', 'mp4', 'mkv', 'avi', 'doc', 'docx', 'xls', 'xlsx'}
 MAX_FILE_SIZE = 2147483648  # 2GB
+SECRET_KEY = os.getenv('UPLOAD_SECRET_KEY', '123456789012')  # Default for testing
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -42,6 +43,11 @@ def serve_static(filename):
 
 @app.route('/api/upload', methods=['POST'])
 def upload_file():
+    # Validate secret key
+    provided_key = request.form.get('secret_key', '')
+    if provided_key != SECRET_KEY:
+        return jsonify({'error': 'Invalid secret key'}), 403
+    
     if 'file' not in request.files:
         return jsonify({'error': 'No file part'}), 400
     

@@ -42,13 +42,44 @@ fileInput.addEventListener('change', (e) => {
     handleFiles(e.target.files);
 });
 
+// Secret Key Validation
+const secretKeyInput = document.getElementById('secretKey');
+const keyStatus = document.getElementById('keyStatus');
+
+secretKeyInput.addEventListener('input', (e) => {
+    const value = e.target.value;
+    // Only allow digits
+    e.target.value = value.replace(/[^0-9]/g, '');
+    
+    if (e.target.value.length === 12) {
+        keyStatus.textContent = '✓ Valid';
+        keyStatus.className = 'key-status valid';
+    } else if (e.target.value.length > 0) {
+        keyStatus.textContent = `${e.target.value.length}/12`;
+        keyStatus.className = 'key-status';
+    } else {
+        keyStatus.textContent = '';
+        keyStatus.className = 'key-status';
+    }
+});
+
 function handleFiles(files) {
-    Array.from(files).forEach(file => uploadFile(file));
+    const secretKey = document.getElementById('secretKey').value;
+    
+    if (secretKey.length !== 12) {
+        const statusMsg = document.getElementById('uploadStatus');
+        statusMsg.className = 'status-message error';
+        statusMsg.textContent = '✗ Please enter a valid 12-digit secret key first';
+        return;
+    }
+    
+    Array.from(files).forEach(file => uploadFile(file, secretKey));
 }
 
-function uploadFile(file) {
+function uploadFile(file, secretKey) {
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('secret_key', secretKey);
     
     const uploadProgress = document.getElementById('uploadProgress');
     const progressBar = document.getElementById('progressBar');

@@ -22,6 +22,11 @@
 
         <!-- Upload Section -->
         <section id="upload" class="tab-content active">
+            <div class="secret-key-container">
+                <label for="secretKey">Secret Key (12 digits):</label>
+                <input type="password" id="secretKey" placeholder="Enter 12-digit key" maxlength="12" inputmode="numeric" class="secret-key-input">
+                <span id="keyStatus" class="key-status"></span>
+            </div>
             <div class="upload-area" id="uploadArea">
                 <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
