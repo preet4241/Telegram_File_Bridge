@@ -126,13 +126,23 @@ async def upload_file_to_telegram(client, secret_key, file_path, file_id):
         except Exception as e:
             print(f"⚠️  Could not send to user, but marking as uploaded: {e}")
         
-        # Update status
-        update_file_for_user(secret_key, file_id, 'uploaded')
+        # Update status to uploaded
+        files = load_files_db()
+        if file_id in files:
+            files[file_id]['telegram_status'] = 'uploaded'
+            save_files_db(files)
         
-        # Delete file after upload
+        # Delete file from disk after upload
         if os.path.exists(file_path):
             os.remove(file_path)
-            print(f"🗑️  Deleted file: {file_path}")
+            print(f"🗑️  Deleted file from disk: {file_path}")
+        
+        # Delete file from database
+        files = load_files_db()
+        if file_id in files:
+            del files[file_id]
+            save_files_db(files)
+            print(f"🗑️  Deleted file from database: {file_id}")
         
         # Update user stats
         users = load_users_db()
