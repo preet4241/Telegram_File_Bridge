@@ -29,6 +29,10 @@ author = "agent"
 task = "workflow.run"
 args = "web-server"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "telegram-bot"
+
 [[workflows.workflow]]
 name = "web-server"
 author = "agent"
@@ -40,6 +44,17 @@ waitForPort = 5000
 
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow]]
+name = "telegram-bot"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd app && python bot/telegram_bot.py"
+
+[workflows.workflow.metadata]
+outputType = "console"
 
 [[ports]]
 localPort = 5000
