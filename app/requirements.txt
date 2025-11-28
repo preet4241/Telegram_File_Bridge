@@ -1,0 +1,5 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+Telethon==1.42.0
+python-telegram-bot==20.3
+Werkzeug==2.3.7

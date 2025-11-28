@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram File Upload Bridge</title>
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📤 Telegram File Bridge</h1>
+            <p>Upload files fast on web, send to Telegram automatically</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="upload">Upload</button>
+            <button class="tab-btn" data-tab="files">My Files</button>
+            <button class="tab-btn" data-tab="telegram">Telegram Status</button>
+            <button class="tab-btn" data-tab="stats">Statistics</button>
+        </nav>
+
+        <!-- Upload Section -->
+        <section id="upload" class="tab-content active">
+            <div class="upload-area" id="uploadArea">
+                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <p>Drag & drop files here or click to select</p>
+                <input type="file" id="fileInput" multiple style="display: none;">
+            </div>
+            <div id="uploadProgress" class="upload-progress" style="display: none;">
+                <div class="progress-bar" id="progressBar"></div>
+                <span id="progressText">0%</span>
+            </div>
+            <div id="uploadStatus" class="status-message"></div>
+        </section>
+
+        <!-- Files Section -->
+        <section id="files" class="tab-content">
+            <div class="section-header">
+                <h2>Uploaded Files</h2>
+                <button id="refreshBtn" class="btn-secondary">🔄 Refresh</button>
+            </div>
+            <div id="filesList" class="files-list"></div>
+        </section>
+
+        <!-- Telegram Status Section -->
+        <section id="telegram" class="tab-content">
+            <div class="section-header">
+                <h2>Telegram Upload Queue</h2>
+                <button id="startTelegramBtn" class="btn-primary">Start Telegram Sync</button>
+            </div>
+            <div id="telegramStatus" class="telegram-status"></div>
+            <div id="telegramQueue" class="telegram-queue"></div>
+        </section>
+
+        <!-- Statistics Section -->
+        <section id="stats" class="tab-content">
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h3>Total Files</h3>
+                    <p id="statTotalFiles" class="stat-number">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Size</h3>
+                    <p id="statTotalSize" class="stat-size">0 B</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Pending Upload</h3>
+                    <p id="statPending" class="stat-number">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>On Telegram</h3>
+                    <p id="statTelegram" class="stat-number">0</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="static/script.js"></script>
+</body>
+</html>
