@@ -124,7 +124,8 @@ def upload_file():
         'filename': filename,
         'original_name': file.filename,
         'size': file_size,
-        'status': 'uploaded_to_web'
+        'status': 'uploaded_to_web',
+        'telegram_status': 'pending'
     }), 200
 
 @app.route('/api/files', methods=['GET'])

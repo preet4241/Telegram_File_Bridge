@@ -170,7 +170,7 @@ async def process_upload_queue(client):
                 if tasks:
                     await asyncio.gather(*tasks)
             
-            await asyncio.sleep(10)  # Check every 10 seconds
+            await asyncio.sleep(2)  # Check every 2 seconds for instant upload
             
         except Exception as e:
             print(f"❌ Error in process_upload_queue: {e}")
