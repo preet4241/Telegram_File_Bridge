@@ -46,14 +46,32 @@ fileInput.addEventListener('change', (e) => {
 const secretKeyInput = document.getElementById('secretKey');
 const keyStatus = document.getElementById('keyStatus');
 
-secretKeyInput.addEventListener('input', (e) => {
+secretKeyInput.addEventListener('input', async (e) => {
     const value = e.target.value;
     // Only allow digits
     e.target.value = value.replace(/[^0-9]/g, '');
     
     if (e.target.value.length === 12) {
-        keyStatus.textContent = '✓ Valid';
-        keyStatus.className = 'key-status valid';
+        // Validate with backend
+        try {
+            const response = await fetch(`${API_BASE}/validate-key`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({secret_key: e.target.value})
+            });
+            const data = await response.json();
+            
+            if (data.valid) {
+                keyStatus.textContent = '✓ Valid Key';
+                keyStatus.className = 'key-status valid';
+            } else {
+                keyStatus.textContent = '❌ Invalid';
+                keyStatus.className = 'key-status invalid';
+            }
+        } catch (err) {
+            keyStatus.textContent = '⚠️ Error';
+            keyStatus.className = 'key-status';
+        }
     } else if (e.target.value.length > 0) {
         keyStatus.textContent = `${e.target.value.length}/12`;
         keyStatus.className = 'key-status';

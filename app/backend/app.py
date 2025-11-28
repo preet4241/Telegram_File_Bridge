@@ -4,6 +4,7 @@ import os
 from werkzeug.utils import secure_filename
 from datetime import datetime
 import json
+import threading
 
 app = Flask(__name__, template_folder='../frontend', static_folder='../frontend/static', static_url_path='/static')
 CORS(app)
@@ -11,13 +12,14 @@ CORS(app)
 UPLOAD_FOLDER = '../uploads'
 ALLOWED_EXTENSIONS = {'pdf', 'txt', 'png', 'jpg', 'jpeg', 'gif', 'zip', 'rar', 'mp4', 'mkv', 'avi', 'doc', 'docx', 'xls', 'xlsx'}
 MAX_FILE_SIZE = 2147483648  # 2GB
-SECRET_KEY = os.getenv('UPLOAD_SECRET_KEY', '123456789012')  # Default for testing
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Store file metadata
 FILES_DB = {}
+USERS_DB = {}
 DB_FILE = '../uploads/files_db.json'
+USERS_DB_FILE = '../uploads/users_db.json'
 
 def load_files_db():
     global FILES_DB
@@ -30,6 +32,17 @@ def save_files_db():
     with open(DB_FILE, 'w') as f:
         json.dump(FILES_DB, f, indent=2)
 
+def load_users_db():
+    global USERS_DB
+    if os.path.exists(USERS_DB_FILE):
+        with open(USERS_DB_FILE, 'r') as f:
+            USERS_DB = json.load(f)
+    return USERS_DB
+
+def save_users_db():
+    with open(USERS_DB_FILE, 'w') as f:
+        json.dump(USERS_DB, f, indent=2)
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
@@ -41,11 +54,29 @@ def index():
 def serve_static(filename):
     return send_from_directory(app.static_folder, filename)
 
+@app.route('/api/validate-key', methods=['POST'])
+def validate_key():
+    """Validate if secret key exists in users database"""
+    secret_key = request.json.get('secret_key', '')
+    load_users_db()
+    
+    if secret_key in USERS_DB:
+        user_info = USERS_DB[secret_key]
+        return jsonify({
+            'valid': True,
+            'user_id': user_info.get('user_id'),
+            'files_uploaded': user_info.get('files_uploaded', 0)
+        }), 200
+    
+    return jsonify({'valid': False, 'error': 'Invalid secret key'}), 403
+
 @app.route('/api/upload', methods=['POST'])
 def upload_file():
     # Validate secret key
     provided_key = request.form.get('secret_key', '')
-    if provided_key != SECRET_KEY:
+    load_users_db()
+    
+    if provided_key not in USERS_DB:
         return jsonify({'error': 'Invalid secret key'}), 403
     
     if 'file' not in request.files:
@@ -77,9 +108,15 @@ def upload_file():
         'size': file_size,
         'upload_time': datetime.now().isoformat(),
         'telegram_status': 'pending',
-        'telegram_file_id': None
+        'telegram_file_id': None,
+        'user_key': provided_key,
+        'user_id': USERS_DB[provided_key].get('user_id')
     }
     save_files_db()
+    
+    # Update user stats
+    USERS_DB[provided_key]['files_uploaded'] = USERS_DB[provided_key].get('files_uploaded', 0) + 1
+    save_users_db()
     
     return jsonify({
         'success': True,
@@ -157,4 +194,5 @@ def get_stats():
 
 if __name__ == '__main__':
     load_files_db()
+    load_users_db()
     app.run(host='0.0.0.0', port=5000, debug=False)
