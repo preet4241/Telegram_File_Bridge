@@ -44,20 +44,19 @@ def create_test_user():
     return secret_key, users[secret_key]
 
 if __name__ == '__main__':
-    print("=" * 60)
-    print("🤖 Telegram File Bridge - Bot Setup Helper")
-    print("=" * 60)
+    print("\n" + "=" * 60)
+    print("🤖 Telegram File Bridge - Generate User Key")
+    print("=" * 60 + "\n")
     
     key, user = create_test_user()
     
-    print("\n✅ User Created Successfully!")
-    print(f"\n📝 Secret Key (12 digits): {key}")
+    print("✅ User Created Successfully!\n")
+    print(f"📝 Secret Key (12 digits): {key}")
     print(f"👤 User ID: {user['user_id']}")
-    print(f"💬 Chat ID: {user['chat_id']}")
     print("\n" + "=" * 60)
-    print("📌 Instructions:")
-    print("  1. Copy the secret key above")
-    print("  2. Go to web UI (Upload tab)")
-    print("  3. Paste the key in the 'Secret Key (12 digits)' box")
-    print("  4. Upload files - they will go to this user's Telegram")
-    print("=" * 60)
+    print("📌 Next Steps:")
+    print("  1. Copy the key: " + key)
+    print("  2. Go to http://your-replit-url/")
+    print("  3. Paste key in 'Secret Key (12 digits)' box")
+    print("  4. Upload files → they go to this user's Telegram")
+    print("=" * 60 + "\n")
