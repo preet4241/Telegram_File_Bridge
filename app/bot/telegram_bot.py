@@ -16,7 +16,6 @@ CONFIG = {
     'api_id': os.getenv('TELEGRAM_API_ID', 'YOUR_API_ID'),
     'api_hash': os.getenv('TELEGRAM_API_HASH', 'YOUR_API_HASH'),
     'bot_token': os.getenv('TELEGRAM_BOT_TOKEN', 'YOUR_BOT_TOKEN'),
-    'channel_id': os.getenv('TELEGRAM_CHANNEL_ID', 'YOUR_CHANNEL_ID'),
 }
 
 USERS_DB = '../uploads/users_db.json'
@@ -164,7 +163,7 @@ async def main():
     print("🤖 Telegram File Bridge Bot Started")
     print("=" * 60)
     print("\n⚙️  Configuration Status:")
-    for key in ['api_id', 'api_hash', 'bot_token', 'channel_id']:
+    for key in ['api_id', 'api_hash', 'bot_token']:
         val = CONFIG[key]
         status = "❌ NOT SET" if val.startswith('YOUR_') else "✅ SET"
         print(f"  {key}: {status}")

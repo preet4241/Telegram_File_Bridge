@@ -122,14 +122,12 @@ This creates a test user and prints a 12-digit secret key to use.
 Get credentials from https://my.telegram.org:
 - Create app → `API_ID`, `API_HASH`
 - Message @BotFather → create bot → `BOT_TOKEN`
-- Create Telegram channel → `CHANNEL_ID`
 
 **Set in Replit Secrets:**
 ```
 TELEGRAM_API_ID=your_api_id
 TELEGRAM_API_HASH=your_api_hash
 TELEGRAM_BOT_TOKEN=your_bot_token
-TELEGRAM_CHANNEL_ID=your_channel_id
 ```
 
 ### 4. Run Bot Service
