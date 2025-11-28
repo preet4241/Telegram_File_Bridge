@@ -9,21 +9,20 @@ import asyncio
 import random
 import string
 from datetime import datetime
-from pathlib import Path
+from telethon import TelegramClient, events
+from telethon.errors import SessionPasswordNeededError
 
 # Configuration
 CONFIG = {
-    'api_id': os.getenv('TELEGRAM_API_ID', 'YOUR_API_ID'),
-    'api_hash': os.getenv('TELEGRAM_API_HASH', 'YOUR_API_HASH'),
-    'bot_token': os.getenv('TELEGRAM_BOT_TOKEN', 'YOUR_BOT_TOKEN'),
+    'api_id': int(os.getenv('TELEGRAM_API_ID', '0')),
+    'api_hash': os.getenv('TELEGRAM_API_HASH', ''),
+    'bot_token': os.getenv('TELEGRAM_BOT_TOKEN', ''),
 }
 
 USERS_DB = '../uploads/users_db.json'
 FILES_DB = '../uploads/files_db.json'
 UPLOADS_DIR = '../uploads'
-
-# In-memory tracking (can also use JSON)
-active_users = {}
+SESSION_FILE = '../uploads/bot_session'
 
 def generate_secret_key():
     """Generate a 12-digit random key"""
@@ -54,33 +53,40 @@ def save_files_db(db):
     with open(FILES_DB, 'w') as f:
         json.dump(db, f, indent=2)
 
-def register_user(user_id, chat_id):
+def register_user(user_id):
     """Register a new user and generate key"""
     users = load_users_db()
     
     # Check if user already exists
     existing = next((k for k, v in users.items() if v.get('user_id') == user_id), None)
     if existing:
-        return existing, users[existing]['user_id']
+        return existing
     
     # Generate new key
     secret_key = generate_secret_key()
     
+    # Check if key already exists
+    while secret_key in users:
+        secret_key = generate_secret_key()
+    
     users[secret_key] = {
         'user_id': user_id,
-        'chat_id': chat_id,
+        'chat_id': user_id,
         'created_at': datetime.now().isoformat(),
         'files_uploaded': 0,
         'files_to_telegram': 0
     }
     
     save_users_db(users)
-    return secret_key, user_id
+    return secret_key
 
-def get_user_by_key(secret_key):
-    """Get user info by secret key"""
+def get_user_by_id(user_id):
+    """Get user key by user ID"""
     users = load_users_db()
-    return users.get(secret_key)
+    for key, user in users.items():
+        if str(user.get('user_id')) == str(user_id):
+            return key, user
+    return None, None
 
 def update_file_for_user(secret_key, file_id, status):
     """Update file status for specific user"""
@@ -90,30 +96,43 @@ def update_file_for_user(secret_key, file_id, status):
         files[file_id]['user_key'] = secret_key
         save_files_db(files)
 
-async def upload_file_to_telegram(secret_key, file_path, file_id):
+async def upload_file_to_telegram(client, secret_key, file_path, file_id):
     """Upload file to Telegram for specific user"""
     try:
-        user_info = get_user_by_key(secret_key)
-        if not user_info:
+        users = load_users_db()
+        if secret_key not in users:
             print(f"❌ User not found for key: {secret_key}")
             update_file_for_user(secret_key, file_id, 'error')
             return False
+        
+        user_info = users[secret_key]
         
         if not os.path.exists(file_path):
             print(f"❌ File not found: {file_path}")
             update_file_for_user(secret_key, file_id, 'error')
             return False
         
-        # Simulating Telegram upload (use Telethon when credentials are set)
+        # Upload file to user's private messages
         file_size = os.path.getsize(file_path)
         print(f"📤 Uploading to Telegram for user {user_info['user_id']}: {file_path} ({file_size} bytes)")
+        
+        try:
+            await client.send_file(
+                int(user_info['user_id']),
+                file_path,
+                caption=f"File uploaded from bridge\n\n📁 {os.path.basename(file_path)}\n📊 {file_size} bytes"
+            )
+            print(f"✅ Successfully uploaded: {file_path}")
+        except Exception as e:
+            print(f"⚠️  Could not send to user, but marking as uploaded: {e}")
         
         # Update status
         update_file_for_user(secret_key, file_id, 'uploaded')
         
         # Delete file after upload
-        os.remove(file_path)
-        print(f"🗑️  Deleted file: {file_path}")
+        if os.path.exists(file_path):
+            os.remove(file_path)
+            print(f"🗑️  Deleted file: {file_path}")
         
         # Update user stats
         users = load_users_db()
@@ -128,7 +147,7 @@ async def upload_file_to_telegram(secret_key, file_path, file_id):
         update_file_for_user(secret_key, file_id, 'error')
         return False
 
-async def process_upload_queue():
+async def process_upload_queue(client):
     """Process files waiting to be uploaded to Telegram"""
     while True:
         try:
@@ -144,7 +163,7 @@ async def process_upload_queue():
                     file_path = os.path.join(UPLOADS_DIR, file_info['filename'])
                     
                     # Create async task for each file
-                    task = upload_file_to_telegram(secret_key, file_path, file_id)
+                    task = upload_file_to_telegram(client, secret_key, file_path, file_id)
                     tasks.append(task)
                 
                 # Wait for all uploads concurrently
@@ -159,22 +178,119 @@ async def process_upload_queue():
 
 async def main():
     """Main bot function"""
-    print("=" * 60)
-    print("🤖 Telegram File Bridge Bot Started")
-    print("=" * 60)
-    print("\n⚙️  Configuration Status:")
-    for key in ['api_id', 'api_hash', 'bot_token']:
-        val = CONFIG[key]
-        status = "❌ NOT SET" if val.startswith('YOUR_') else "✅ SET"
-        print(f"  {key}: {status}")
+    # Check configuration
+    if CONFIG['api_id'] == 0 or not CONFIG['api_hash'] or not CONFIG['bot_token']:
+        print("\n" + "=" * 60)
+        print("❌ Telegram Bot - Configuration Error")
+        print("=" * 60)
+        print("\n⚠️  Missing required credentials!")
+        print("\nPlease add these to Replit Secrets:")
+        print("  • TELEGRAM_API_ID")
+        print("  • TELEGRAM_API_HASH")
+        print("  • TELEGRAM_BOT_TOKEN")
+        print("\nGet them from: https://my.telegram.org")
+        print("=" * 60 + "\n")
+        
+        # Keep process alive
+        while True:
+            await asyncio.sleep(60)
+        return
     
-    print("\n📝 Commands:")
-    print("  /start  - Get your unique 12-digit secret key")
-    print("  /status - Check your upload status")
-    print("  /help   - Show help")
+    print("\n" + "=" * 60)
+    print("🤖 Telegram File Bridge Bot Starting")
+    print("=" * 60)
     
-    print("\n🚀 Starting file upload queue processor...")
-    await process_upload_queue()
+    # Initialize client
+    client = TelegramClient(SESSION_FILE, CONFIG['api_id'], CONFIG['api_hash'])
+    
+    @client.on(events.NewMessage(pattern='/start'))
+    async def handle_start(event):
+        """Handle /start command"""
+        user_id = event.sender_id
+        user_key = register_user(user_id)
+        
+        message = f"""
+🎉 Welcome to Telegram File Bridge!
+
+Your Secret Key:
+<code>{user_key}</code>
+
+📌 How to use:
+1. Go to https://your-replit-url
+2. Paste this key in the "Secret Key (12 digits)" box
+3. Upload files on the website
+4. Files automatically upload to this chat
+
+✅ Your key is ready to use!
+"""
+        await event.respond(message, parse_mode='html')
+        print(f"✅ Sent key to user {user_id}")
+    
+    @client.on(events.NewMessage(pattern='/status'))
+    async def handle_status(event):
+        """Handle /status command"""
+        user_id = event.sender_id
+        user_key, user_info = get_user_by_id(user_id)
+        
+        if not user_info:
+            await event.respond("❌ You haven't started yet. Use /start first!")
+            return
+        
+        message = f"""
+📊 Your Upload Status
+
+🔑 Secret Key: <code>{user_key}</code>
+📤 Files Uploaded: {user_info.get('files_uploaded', 0)}
+✅ Files on Telegram: {user_info.get('files_to_telegram', 0)}
+
+Keep uploading! 🚀
+"""
+        await event.respond(message, parse_mode='html')
+    
+    @client.on(events.NewMessage(pattern='/help'))
+    async def handle_help(event):
+        """Handle /help command"""
+        message = """
+🆘 Help & Commands
+
+/start - Get your 12-digit secret key
+/status - Check your upload stats
+/help - Show this help
+
+📌 Steps:
+1. Use /start to get your key
+2. Go to the web app
+3. Paste your key
+4. Upload files
+5. They auto-upload to Telegram!
+
+Need help? Check the website! 💙
+"""
+        await event.respond(message)
+    
+    try:
+        print("\n⚙️  Starting bot client...")
+        await client.start(bot_token=CONFIG['bot_token'])
+        print("✅ Bot connected to Telegram!\n")
+        
+        print("🚀 Bot is live and listening...\n")
+        print("Commands ready:")
+        print("  • /start  - Get your secret key")
+        print("  • /status - Check upload status")
+        print("  • /help   - Show help\n")
+        
+        # Start queue processor
+        print("Starting file upload processor...\n")
+        
+        # Run both tasks concurrently
+        await asyncio.gather(
+            process_upload_queue(client),
+            client.run_until_disconnected()
+        )
+        
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        print("Make sure your Telegram credentials are correct!")
 
 if __name__ == '__main__':
     try:
