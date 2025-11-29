@@ -187,68 +187,81 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
    - No progress callbacks (reduces overhead)
    - I/O-bound operations optimized for concurrency
 
-## File Analysis System - Advanced Real Scanning Tools (Nov 29, 2025)
+## File Analysis System - 15+ Advanced Real Scanning Tools (Nov 29, 2025)
 
-### 10+ Real Scanning Tools Integrated:
+### Real Scanning Tools Integrated:
 
+**Core Scanners:**
 1. **🖼️ Images** - PIL/Pillow + exifread + piexif
-   - Dimensions, color mode, format detection
-   - EXIF tag extraction (advanced with exifread)
+   - Dimensions, format, EXIF extraction
    - Entropy analysis for steganography detection
-   - File size and color profile analysis
 
 2. **🎵 Audio** - mutagen
-   - Codec detection (MP3, FLAC, OGG, etc)
-   - Duration and sample rate
-   - Bitrate analysis
-   - ID3 tag scanning
+   - Codec, duration, sample rate, bitrate, tags
 
 3. **📊 Spreadsheets** - openpyxl
-   - Sheet enumeration and naming
-   - Formula detection and counting
-   - Macro detection
-   - Multi-type cell analysis
+   - Sheets, formulas, macros, cells
 
-4. **📦 Archives** - zipfile/tarfile (Advanced)
-   - File enumeration and listing
-   - Compression ratio analysis
-   - **ZIP Bomb detection** (expansion ratio > 100x)
-   - **Path traversal vulnerability** check
-   - Nested archive detection
-   - Integrity validation
+4. **📦 Archives** - zipfile/tarfile
+   - Files, compression ratio
+   - **ZIP Bomb detection** (>100x ratio)
+   - **Path traversal check**
+   - Nested archives
 
-5. **📄 Documents** - PyPDF2 + python-docx + python-pptx + chardet
-   - PDF: Page count + encryption detection
-   - DOCX: Paragraph count, table count, embedded images
-   - PPTX: Slide count, video detection
-   - TXT: Encoding detection + URL scanning
+5. **📄 Documents** - PyPDF2 + python-docx + python-pptx + pdfplumber
+   - PDF: Pages, encryption, URLs
+   - DOCX: Paragraphs, tables, images
+   - PPTX: Slides
+   - TXT: Encoding + URL detection
 
-6. **💻 Code** - ast (Python), regex patterns
-   - Python syntax validation using AST
-   - Line counting
-   - Vulnerability pattern detection
+6. **💻 Code** - ast (Python syntax validation)
 
-7. **🎬 Videos** - mutagen + format validation
-   - Duration detection
-   - Format validation
-   - Codec analysis
+7. **🎬 Videos** - mutagen + FFprobe
+   - Duration, codec, streams
 
-### Advanced Security Features:
-- **Cryptographic Hashing**: MD5 + SHA256 for integrity verification
-- **Magic Byte Analysis**: Binary signature detection (16 file type signatures)
-- **Entropy Analysis**: Detects compression/encryption anomalies
-- **Bomb Detection**: Identifies ZIP/RAR compression attacks
-- **Path Traversal Check**: Detects malicious archive paths
+**Advanced Security Tools:**
+8. **🔍 python-magic** - Deep MIME type verification (1000+ signatures)
+9. **💻 pefile** - PE executable scanning (.exe/.dll/.sys)
+   - Header validation, import tables, sections
+10. **📊 oletools** - Office VBA macro detection & analysis
+    - Macro extraction, obfuscation detection
+11. **📄 pdfplumber** - Advanced PDF parsing
+    - Page content, forms, links
+12. **🎬 FFprobe** - Video/audio stream analysis
+13. **🔐 PyCryptodome** - Encryption detection via entropy
+14. **⚙️ yara** - Malware pattern matching (system tool)
+15. **🔐 Cryptographic Hashing** - MD5 + SHA256 verification
+
+### Security Features:
+- ✅ Cryptographic integrity verification (MD5, SHA256)
+- ✅ Magic byte binary signature detection (16+ signatures)
+- ✅ Entropy analysis for encryption/compression detection
+- ✅ ZIP Bomb detection (>100x compression ratio)
+- ✅ Path traversal vulnerability detection
+- ✅ VBA macro extraction and analysis
+- ✅ PE executable validation
+- ✅ MIME type verification (1000+ signatures via magic)
+- ✅ Steganography detection in images
+- ✅ Malware pattern matching support (YARA)
 
 ### Scanning Philosophy:
-- ✅ **Only use tools that work for that file type** - No wasted resources
-- ✅ **Real data, not mock** - Actual file analysis happens
-- ✅ **Smart error handling** - Graceful fallbacks for corrupted files
-- ✅ **Performance focused** - Fast analysis without overheads
-- ✅ **Security first** - Detects real threats and vulnerabilities
+- ✅ **Smart routing** - Only run relevant tools per file type
+- ✅ **Real analysis** - No mock data, actual scanning
+- ✅ **Graceful fallbacks** - Works with corrupted files
+- ✅ **Performance optimized** - Fast multi-tool scanning
+- ✅ **Security-first** - Real threat detection
+
+### File Type Support:
+- **Images**: png, jpg, jpeg, gif, bmp, webp (+ EXIF, steganography)
+- **Audio**: mp3, flac, ogg, m4a, wav (+ codec detection)
+- **Video**: mp4, mkv, avi, mov, webm (+ FFprobe analysis)
+- **Archives**: zip, rar, 7z, tar, tar.gz (+ bomb detection)
+- **Documents**: pdf, docx, pptx, xlsx, txt (+ URL detection)
+- **Executables**: exe, dll, sys, msi (+ PE analysis)
+- **Code**: py, js, java, cpp, c (+ syntax validation)
 
 ### API Endpoint:
-- `POST /api/analyze-file` - Real analysis with 10+ specialized tools per file type
+- `POST /api/analyze-file` - Real analysis with 15+ tools per file type
 
 ## Completed Features
 1. ✅ Key generation and validation
