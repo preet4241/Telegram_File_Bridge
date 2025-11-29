@@ -103,8 +103,8 @@ function formatFileSize(bytes) {
 
 // Handle file selection - show preview
 function handleFiles(files) {
-    // Add files to selectedFiles (no key required here)
-    selectedFiles = Array.from(files);
+    // Add files to selectedFiles (accumulate, don't replace)
+    selectedFiles = selectedFiles.concat(Array.from(files));
     showFilePreview();
 }
 
