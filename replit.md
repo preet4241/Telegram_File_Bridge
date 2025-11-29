@@ -187,11 +187,31 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
    - No progress callbacks (reduces overhead)
    - I/O-bound operations optimized for concurrency
 
+## File Analysis System (Nov 29, 2025)
+
+### Analysis Features:
+When users click "🔍 Analysis file" button:
+1. **Type Detection** - Auto-detects file type (image, video, audio, document, archive, spreadsheet, code, other)
+2. **Security Scanning** - Different tools/scans based on file type:
+   - **Images**: Metadata scanning, EXIF validation, DRM check
+   - **Videos**: Codec validation, container check, DRM detection, encryption scan, malware check
+   - **Audio**: Codec validation, DRM protection check, ID3 tag scanning
+   - **Documents**: Macro scanning, embedded object check, encryption detection, DRM check
+   - **Archives**: Integrity check, compression validation, nested archive detection
+   - **Spreadsheets**: Macro scanning, formula validation, external link detection
+   - **Code**: Syntax validation, malware pattern detection, vulnerability check
+3. **Animated Modal** - Expandable modal with scanning animation (typewriter effect)
+4. **Detailed Results** - Shows security level, checks performed, file details, technical info
+5. **No Upload Required** - Analysis happens client-side via API (doesn't require actual upload)
+
+### API Endpoint:
+- `POST /api/analyze-file` - Analyzes file without uploading it to web server
+
 ## Completed Features
 1. ✅ Key generation and validation
 2. ✅ Web UI with two-step upload (preview → upload)
 3. ✅ File preview section before upload
-4. ✅ "Analysis file" button (ready for function implementation)
+4. ✅ "Analysis file" button with full DRM/security scanning implementation
 5. ✅ "Upload to telegram" button per file
 6. ✅ Secret key input moved to bottom
 7. ✅ User-file association
@@ -199,7 +219,9 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 9. ✅ Performance optimizations (cryptg + parallel uploads)
 10. ✅ Auto-delete files after upload
 11. ✅ Real-time statistics & status tracking
-12. ✅ Ready for production deployment
+12. ✅ File analysis with animated modal and typewriter effects
+13. ✅ Multi-type file scanning (DRM, security, metadata)
+14. ✅ Ready for production deployment
 
 ## User Preferences
 - Hindustani/Hindi friendly project

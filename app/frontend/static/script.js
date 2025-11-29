@@ -138,10 +138,127 @@ function showFilePreview() {
     previewSection.style.display = 'block';
 }
 
-// Analysis file (placeholder)
+// Analysis file with expanded panel
 function analysisFile(index) {
     const file = selectedFiles[index];
-    alert(`Analysis file: ${file.name}\n\nFile size: ${formatFileSize(file.size)}\n\nFunction coming soon...`);
+    
+    // Create analysis modal
+    let existingModal = document.getElementById('analysisModal');
+    if (existingModal) existingModal.remove();
+    
+    const modal = document.createElement('div');
+    modal.id = 'analysisModal';
+    modal.className = 'analysis-modal-overlay';
+    
+    modal.innerHTML = `
+        <div class="analysis-modal">
+            <div class="analysis-header">
+                <h2>🔍 File Analysis</h2>
+                <button class="close-analysis" onclick="closeAnalysis()">✕</button>
+            </div>
+            <div class="analysis-content">
+                <div class="file-summary">
+                    <div class="file-icon-large">${getFileExtension(file.name)}</div>
+                    <div class="file-info-summary">
+                        <h3>${file.name}</h3>
+                        <p>Size: ${formatFileSize(file.size)}</p>
+                    </div>
+                </div>
+                <div class="scanning-animation">
+                    <div class="scanner-line"></div>
+                    <p class="scanner-text">Analyzing file...</p>
+                </div>
+                <div id="analysisResults" class="analysis-results" style="display: none;"></div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Start analysis
+    performAnalysis(file, modal);
+}
+
+function performAnalysis(file, modal) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    fetch(`${API_BASE}/analyze-file`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        // Hide scanner and show results
+        const scanner = modal.querySelector('.scanning-animation');
+        const results = modal.querySelector('#analysisResults');
+        
+        scanner.style.display = 'none';
+        results.style.display = 'block';
+        
+        // Animate results with typewriter effect
+        displayAnalysisResults(results, data);
+    })
+    .catch(err => {
+        const results = modal.querySelector('#analysisResults');
+        results.style.display = 'block';
+        results.innerHTML = `<p style="color: #dc3545;">❌ Analysis failed: ${err.message}</p>`;
+    });
+}
+
+function displayAnalysisResults(container, analysis) {
+    container.innerHTML = `
+        <div class="analysis-section">
+            <div class="section-title">📋 Scan Type</div>
+            <div class="typewriter-text">${analysis.scan_type}</div>
+        </div>
+        
+        <div class="analysis-section">
+            <div class="section-title">🛡️ Security Level</div>
+            <div class="security-badge ${analysis.security_level.toLowerCase()}">${analysis.security_level}</div>
+        </div>
+        
+        <div class="analysis-section">
+            <div class="section-title">✓ Security Checks</div>
+            <ul class="checks-list">
+                ${analysis.checks.map(check => `<li class="check-item">${check}</li>`).join('')}
+            </ul>
+        </div>
+        
+        <div class="analysis-section">
+            <div class="section-title">📊 File Details</div>
+            <div class="details-grid">
+                ${Object.entries(analysis.details).map(([key, value]) => `
+                    <div class="detail-item">
+                        <span class="detail-label">${key.replace(/_/g, ' ')}:</span>
+                        <span class="detail-value">${value}</span>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+        
+        <div class="analysis-section">
+            <div class="section-title">🔧 Technical Info</div>
+            <div class="tech-info">
+                <div><strong>MIME Type:</strong> ${analysis.mime_type}</div>
+                <div><strong>File Size:</strong> ${formatFileSize(analysis.file_size)}</div>
+            </div>
+        </div>
+    `;
+    
+    // Animate check items
+    const items = container.querySelectorAll('.check-item');
+    items.forEach((item, i) => {
+        item.style.animationDelay = `${i * 0.1}s`;
+    });
+}
+
+function closeAnalysis() {
+    const modal = document.getElementById('analysisModal');
+    if (modal) {
+        modal.classList.add('closing');
+        setTimeout(() => modal.remove(), 300);
+    }
 }
 
 // Upload single file to Telegram
