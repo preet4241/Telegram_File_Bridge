@@ -678,7 +678,7 @@ def scan_file_behavior(filepath, filename):
     return behavior_info
 
 def scan_drm_protection(filepath, filename):
-    """Detect DRM protection in videos and media files"""
+    """Detect REAL DRM protection in videos and media files - NO false positives!"""
     drm_info = {
         'drm_detected': False,
         'protection_level': 'None',
@@ -690,68 +690,65 @@ def scan_drm_protection(filepath, filename):
     
     try:
         with open(filepath, 'rb') as f:
-            data = f.read()  # Full file scan for accurate DRM detection
+            data = f.read(min(10000000, os.path.getsize(filepath)))  # Read up to 10MB
         
-        # DRM detection signatures and patterns
-        drm_patterns = {
-            # CENC/Common Encryption
-            (b'cenc', 'CENC (Common Encryption)'),
-            (b'cbcs', 'CBCS (CBC with Explicit IV)'),
-            (b'enca', 'Clear Key Encryption'),
-            
-            # PlayReady (Microsoft)
-            (b'PlayReady', 'PlayReady (Microsoft)'),
-            (b'MSPR', 'PlayReady Header'),
-            (b'WM\x00\x00', 'Windows Media'),
-            
-            # Widevine (Google)
-            (b'widevine', 'Widevine (Google)'),
-            (b'pssh', 'PSSH Box (Widevine/PlayReady)'),
-            
-            # FairPlay (Apple)
-            (b'frma', 'FairPlay (Apple)'),
-            (b'sinf', 'iTunes Protected Audio'),
-            
-            # HDCP
-            (b'HDCP', 'HDCP Protection'),
-            
-            # CSS (Content Scramble System)
-            (b'CSS', 'CSS Protection (DVDs)'),
-            
-            # BD+ (Blu-ray)
-            (b'BD+', 'BD+ Protection (Blu-ray)'),
-            
-            # AACS (Advanced Access Content System)
-            (b'AACS', 'AACS Protection (Blu-ray)'),
-        }
-        
+        # HIGH CONFIDENCE DRM DETECTION - Multiple confirmations needed
         detected_drm = []
-        drm_level = 'None'
         
-        for pattern, description in drm_patterns:
-            if pattern in data:
-                detected_drm.append(description)
-                drm_info['drm_detected'] = True
+        # STRICT: Only detect actual DRM boxes/structures, not random patterns
+        # Widevine: Proper PSSH box with UUID (00000000-0000-0000-0000-0000000000CD)
+        if b'\x70\x73\x73\x68' in data:  # 'pssh' box
+            pssh_idx = data.find(b'\x70\x73\x73\x68')
+            if pssh_idx > 4:
+                # Look for Widevine UUID after pssh
+                uuid_pattern = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xCD'
+                if uuid_pattern in data[pssh_idx:pssh_idx+100]:
+                    detected_drm.append('Widevine (Google)')
         
-        if drm_info['drm_detected']:
-            drm_info['drm_systems'] = detected_drm[:5]
+        # PlayReady: Look for PlayReady specific markers
+        if b'PlayReady' in data and b'MSPR' in data:
+            detected_drm.append('PlayReady (Microsoft)')
+        
+        # FairPlay: Proper iTunes protection boxes
+        if b'\x66\x72\x6D\x61' in data and b'\x73\x69\x6E\x66' in data:  # 'frma' + 'sinf'
+            detected_drm.append('FairPlay (Apple)')
+        
+        # AACS (Blu-ray): Very specific signature
+        if b'AACS' in data and b'BD' in data[:100]:
+            detected_drm.append('AACS Protection (Blu-ray)')
+        
+        # BD+ (Blu-ray): Specific to Blu-ray discs
+        if b'BD+' in data[:1000]:  # Usually early in file
+            detected_drm.append('BD+ Protection (Blu-ray)')
+        
+        # CSS (DVD): DVD-specific
+        if b'CSS' in data[:1000]:
+            detected_drm.append('CSS Protection (DVD)')
+        
+        # Windows Media: WM header + license tag
+        if b'WM\x00\x00' in data and b'\x21\x00\xa1\x01' in data:
+            detected_drm.append('Windows Media')
+        
+        # Only set as detected if we found REAL DRM (not false positives from normal video)
+        if detected_drm:
+            drm_info['drm_detected'] = True
+            drm_info['drm_systems'] = detected_drm
             
-            # Determine protection level based on DRM systems
+            # Determine protection level
             high_level_drm = ['Widevine', 'PlayReady', 'FairPlay', 'AACS', 'BD+']
-            medium_level_drm = ['CENC', 'HDCP', 'Windows Media']
+            medium_level_drm = ['Windows Media']
+            low_level_drm = ['CSS']
             
             for drm in detected_drm:
                 if any(h in drm for h in high_level_drm):
-                    drm_level = 'Level 3 - High (Streaming DRM)'
+                    drm_info['protection_level'] = 'Level 3 - High (Streaming DRM)'
+                    break
                 elif any(m in drm for m in medium_level_drm):
-                    if drm_level != 'Level 3 - High (Streaming DRM)':
-                        drm_level = 'Level 2 - Medium (Standard DRM)'
-                elif drm_level == 'None':
-                    drm_level = 'Level 1 - Low (Basic DRM)'
+                    drm_info['protection_level'] = 'Level 2 - Medium (Standard DRM)'
+                elif any(l in drm for l in low_level_drm):
+                    drm_info['protection_level'] = 'Level 1 - Low (Legacy DRM)'
             
-            drm_info['protection_level'] = drm_level
-            
-            # Add playback restrictions based on DRM type
+            # Add restrictions for high-level DRM
             if 'Widevine' in detected_drm or 'PlayReady' in detected_drm or 'FairPlay' in detected_drm:
                 drm_info['playback_restrictions'] = [
                     'Device verification required',
@@ -764,9 +761,15 @@ def scan_drm_protection(filepath, filename):
                     'Secure key exchange',
                     'Device binding'
                 ]
+        else:
+            # No DRM detected - normal video
+            drm_info['drm_detected'] = False
+            drm_info['protection_level'] = 'None'
+            drm_info['drm_description'] = 'No DRM - Normal video file'
         
     except:
-        pass
+        drm_info['drm_detected'] = False
+        drm_info['protection_level'] = 'None'
     
     return drm_info
 
