@@ -103,16 +103,7 @@ function formatFileSize(bytes) {
 
 // Handle file selection - show preview
 function handleFiles(files) {
-    const secretKey = document.getElementById('secretKey').value;
-    
-    if (secretKey.length !== 12) {
-        const statusMsg = document.getElementById('uploadStatus');
-        statusMsg.className = 'status-message error';
-        statusMsg.textContent = '✗ Please enter a valid 12-digit secret key first';
-        return;
-    }
-    
-    // Add files to selectedFiles
+    // Add files to selectedFiles (no key required here)
     selectedFiles = Array.from(files);
     showFilePreview();
 }
@@ -157,6 +148,12 @@ function analysisFile(index) {
 function uploadToTelegram(index) {
     const secretKey = document.getElementById('secretKey').value;
     const file = selectedFiles[index];
+    
+    // Check key when uploading
+    if (secretKey.length !== 12) {
+        alert('❌ Please enter a valid 12-digit secret key to upload');
+        return;
+    }
     
     const formData = new FormData();
     formData.append('file', file);

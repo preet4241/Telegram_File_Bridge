@@ -117,13 +117,16 @@ python bot_setup.py
 This creates a test user and prints a 12-digit secret key to use.
 
 ### 2. Use Web UI (New Two-Step Flow)
-1. Click Upload area or drag files
+1. Click Upload area or drag files (no key required yet)
 2. Select files (1 or multiple)
 3. Files appear in "Selected Files" preview section
-4. Enter secret key at bottom (if not already entered)
-5. For each file:
+4. For each file:
    - **🔍 Analysis file** - Analyze file details (function customizable)
-   - **📤 Upload to telegram** - Upload file to Telegram
+   - **📤 Upload to telegram** - Click this button to upload
+5. When uploading:
+   - System checks for valid secret key at bottom
+   - Enter 12-digit key if not already entered
+   - File uploads to web, then bot sends to Telegram
 6. File status updates in real-time
 7. Completed files shown in "My Files" tab
 
