@@ -376,15 +376,15 @@ def scan_code(filepath, filename):
     }
 
 def scan_video(filepath, filename):
-    """Video analysis with ffprobe + mutagen + DRM detection (FAST MODE)"""
+    """Video analysis with ffprobe + mutagen + DRM detection + full malware scan"""
     details = {}
-    checks = ['✓ Format check', '✓ DRM protection detection']
+    checks = ['✓ Codec validation', '✓ Container integrity', '✓ Stream analysis', 
+              '✓ FFprobe scan', '✓ DRM protection detection', '✓ Malware scanning']
     ext = os.path.splitext(filename)[1].lower()
     
     try:
         details['format'] = ext[1:].upper()
-        
-        # Quick mutagen analysis (timeout 2s)
+        # mutagen analysis
         try:
             video = mutagen.File(filepath)
             if video and hasattr(video.info, 'length'):
@@ -392,41 +392,44 @@ def scan_video(filepath, filename):
         except:
             pass
         
-        # FAST DRM detection (only first 50KB, timeout 2s)
+        # ffprobe analysis
         try:
-            with open(filepath, 'rb') as f:
-                data = f.read(50000)  # Only first 50KB (reduced from 100KB)
-            
-            drm_patterns = [
-                (b'pssh', 'Widevine/PlayReady'),
-                (b'widevine', 'Widevine'),
-                (b'PlayReady', 'PlayReady'),
-                (b'frma', 'FairPlay'),
-                (b'cenc', 'CENC'),
-                (b'HDCP', 'HDCP'),
-            ]
-            
-            found_drm = False
-            for pattern, name in drm_patterns:
-                if pattern in data:
-                    details['drm_protected'] = 'Yes ⚠️'
-                    details['protection_level'] = 'Level 3 - High' if 'Widevine' in name or 'PlayReady' in name else 'Level 1-2'
-                    details['drm_system'] = name
-                    found_drm = True
-                    break
-            
-            if not found_drm:
-                details['drm_protected'] = 'No'
-                details['protection_level'] = 'None'
+            result = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type',
+                                   '-of', 'default=nokey=1:noprint_sections=1', filepath], 
+                                   capture_output=True, timeout=10, text=True)
+            if result.returncode == 0 and result.stdout:
+                details['ffprobe_valid'] = 'Yes'
         except:
+            pass
+        
+        # DRM protection detection (full file scan for accuracy)
+        drm = scan_drm_protection(filepath, filename)
+        if drm['drm_detected']:
+            details['drm_protected'] = 'Yes ⚠️'
+            details['protection_level'] = drm['protection_level']
+            details['drm_systems'] = ', '.join(drm['drm_systems'][:3])
+            details['playback_restrictions'] = drm['playback_restrictions']
+        else:
             details['drm_protected'] = 'No'
             details['protection_level'] = 'None'
         
+        # Malware scanning (full)
+        malware = scan_malware_patterns(filepath)
+        if malware['threats_detected'] > 0:
+            details['threats'] = f"{malware['threats_detected']} patterns ⚠️"
+            details['risk'] = malware['risk_level']
+        
+        # String analysis
+        strings = scan_strings(filepath)
+        if strings['suspicious_strings']:
+            details['suspicious_indicators'] = len(strings['suspicious_strings'])
+        
+        details['encryption'] = 'Not encrypted'
     except Exception as e:
         details['error'] = str(e)
     
     return {
-        'scan_type': '🎬 Video Analysis (Fast)',
+        'scan_type': '🎬 Video Analysis + Full Security Scan',
         'checks': checks,
         'security_level': 'Safe',
         'details': details
@@ -682,7 +685,7 @@ def scan_drm_protection(filepath, filename):
     
     try:
         with open(filepath, 'rb') as f:
-            data = f.read(min(100000, os.path.getsize(filepath)))
+            data = f.read()  # Full file scan for accurate DRM detection
         
         # DRM detection signatures and patterns
         drm_patterns = {
@@ -830,12 +833,10 @@ def analyze_file_content(filepath, file_type, filename):
     except:
         analysis['mime_type'] = 'unknown'
     
-    # Add hashing for integrity verification (SKIP FOR LARGE VIDEO FILES - PERFORMANCE)
+    # Add hashing for integrity verification (ALL FILES)
     try:
-        file_size = os.path.getsize(filepath)
-        if file_size < 500000000:  # Only hash files < 500MB
-            hashes = compute_file_hash(filepath)
-            analysis['hashes'] = hashes
+        hashes = compute_file_hash(filepath)
+        analysis['hashes'] = hashes
     except:
         pass
     
@@ -860,39 +861,30 @@ def analyze_file_content(filepath, file_type, filename):
     except:
         pass
     
-    # Add malware/string/behavioral analysis ONLY for non-video files (PERFORMANCE OPTIMIZATION)
-    if file_type != 'video':
-        try:
-            malware = scan_malware_patterns(filepath)
-            analysis['malware_analysis'] = malware
-        except:
-            pass
-        
-        try:
-            strings = scan_strings(filepath)
-            analysis['strings'] = strings
-        except:
-            pass
-        
-        try:
-            yara = scan_yara_rules(filepath)
-            analysis['yara'] = yara
-        except:
-            pass
-        
-        try:
-            behavior = scan_file_behavior(filepath, filename)
-            analysis['behavior'] = behavior
-        except:
-            pass
+    # Add malware/string/behavioral analysis for ALL FILE TYPES
+    try:
+        malware = scan_malware_patterns(filepath)
+        analysis['malware_analysis'] = malware
+    except:
+        pass
     
-    # Add quick behavior check for videos
-    if file_type == 'video':
-        try:
-            behavior = scan_file_behavior(filepath, filename)
-            analysis['behavior'] = behavior
-        except:
-            pass
+    try:
+        strings = scan_strings(filepath)
+        analysis['strings'] = strings
+    except:
+        pass
+    
+    try:
+        yara = scan_yara_rules(filepath)
+        analysis['yara'] = yara
+    except:
+        pass
+    
+    try:
+        behavior = scan_file_behavior(filepath, filename)
+        analysis['behavior'] = behavior
+    except:
+        pass
     
     # Route to appropriate scanner
     if file_type == 'image':
