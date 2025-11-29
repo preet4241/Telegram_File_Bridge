@@ -117,17 +117,25 @@ function uploadFile(file, secretKey) {
     });
     
     xhr.addEventListener('load', () => {
+        progressBar.style.width = '100%';
+        progressText.textContent = '100%';
+        
         if (xhr.status === 200) {
             const response = JSON.parse(xhr.responseText);
             statusMsg.className = 'status-message success';
-            statusMsg.textContent = `✓ ${file.name} uploaded successfully!`;
+            statusMsg.textContent = `✓ ${file.name} - Uploading to Telegram (within 2 seconds)`;
             loadFiles();
+            
+            // Hide progress bar after short delay
+            setTimeout(() => {
+                uploadProgress.style.display = 'none';
+            }, 1500);
         } else {
             const response = JSON.parse(xhr.responseText);
             statusMsg.className = 'status-message error';
             statusMsg.textContent = `✗ Error: ${response.error}`;
+            uploadProgress.style.display = 'none';
         }
-        uploadProgress.style.display = 'none';
     });
     
     xhr.addEventListener('error', () => {
@@ -160,14 +168,11 @@ function loadFiles() {
                             <span>Size: ${formatFileSize(file.size)}</span>
                             <span>Uploaded: ${new Date(file.upload_time).toLocaleDateString()}</span>
                             <span class="telegram-badge ${file.telegram_status}">
-                                ${file.telegram_status === 'pending' ? '⏳ Pending' : '✓ On Telegram'}
+                                ${file.telegram_status === 'pending' ? '⏳ Uploading to Telegram...' : '✓ On Telegram'}
                             </span>
                         </div>
                     </div>
                     <div class="file-actions">
-                        <button class="btn-small btn-send-telegram" onclick="sendToTelegram('${file.id}')">
-                            Send to Telegram
-                        </button>
                         <button class="btn-small btn-delete" onclick="deleteFile('${file.id}')">
                             Delete
                         </button>
@@ -176,6 +181,9 @@ function loadFiles() {
             `).join('');
         });
 }
+
+// Auto-refresh files every 2 seconds to show Telegram upload status
+setInterval(loadFiles, 2000);
 
 // Load Telegram Queue
 function loadTelegramQueue() {
@@ -194,19 +202,19 @@ function loadTelegramQueue() {
                     <div class="queue-item completed">
                         <div>
                             <strong>${f.original_name}</strong>
-                            <p style="font-size: 0.85em; color: #666;">Uploaded at ${new Date(f.upload_time).toLocaleString()}</p>
+                            <p style="font-size: 0.85em; color: #666;">✅ Telegram upload complete</p>
                         </div>
                     </div>
                 `).join('');
             }
             
             if (pending.length > 0) {
-                html += '<h3 style="color: #ffc107; margin: 20px 0 10px;">⏳ Waiting to Upload</h3>';
+                html += '<h3 style="color: #ffc107; margin: 20px 0 10px;">⏳ Processing (within 2 seconds)</h3>';
                 html += pending.map(f => `
                     <div class="queue-item">
                         <div>
                             <strong>${f.original_name}</strong>
-                            <p style="font-size: 0.85em; color: #666;">${formatFileSize(f.size)}</p>
+                            <p style="font-size: 0.85em; color: #666;">🚀 ${formatFileSize(f.size)}</p>
                         </div>
                     </div>
                 `).join('');
@@ -220,6 +228,14 @@ function loadTelegramQueue() {
         });
 }
 
+// Auto-refresh Telegram queue every 1 second to show real-time updates
+setInterval(() => {
+    const telegramTab = document.getElementById('telegram');
+    if (telegramTab && telegramTab.classList.contains('active')) {
+        loadTelegramQueue();
+    }
+}, 1000);
+
 // Load Stats
 function loadStats() {
     fetch(`${API_BASE}/stats`)
@@ -231,6 +247,9 @@ function loadStats() {
             document.getElementById('statTelegram').textContent = data.telegram_uploaded;
         });
 }
+
+// Auto-refresh stats every 2 seconds
+setInterval(loadStats, 2000);
 
 // Utility Functions
 function formatFileSize(bytes) {
