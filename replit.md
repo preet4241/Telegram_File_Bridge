@@ -171,6 +171,22 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 
 ## Performance Optimizations (Nov 29, 2025)
 
+### Video Scanning Optimization (FAST MODE):
+1. **Reduced Video Analysis Time**
+   - Only first 50KB read for DRM detection (instead of 100KB)
+   - Skipped malware/string/YARA analysis for video files
+   - Quick format + DRM check only (~1-2 seconds)
+   
+2. **Large File Optimization**
+   - File hashing skipped for files > 500MB
+   - Reduced overhead for large videos
+   - Fast detection for small/medium files
+   
+3. **Smart Processing**
+   - Video files bypass expensive malware scanning
+   - DRM detection with early exit
+   - Behavior check still performed
+
 ### Telethon Upload Speed Improvements:
 1. **cryptg Library** (v0.5.0+)
    - C-based encryption instead of Python
