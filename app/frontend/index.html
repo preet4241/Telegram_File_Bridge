@@ -23,30 +23,32 @@
         <!-- Upload Section -->
         <section id="upload" class="tab-content active">
             <div class="secret-key-container">
-                <label for="secretKey">Secret Key (12 digits):</label>
+                <label for="secretKey">🔐 Secret Key:</label>
                 <input type="password" id="secretKey" placeholder="Enter 12-digit key" maxlength="12" inputmode="numeric" class="secret-key-input">
                 <span id="keyStatus" class="key-status"></span>
             </div>
+
             <div class="upload-area" id="uploadArea">
                 <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                     <polyline points="17 8 12 3 7 8"></polyline>
                     <line x1="12" y1="3" x2="12" y2="15"></line>
                 </svg>
-                <p>Drag & drop files here or click to select</p>
+                <p class="upload-text-main">Drag & drop files here or click to select</p>
+                <p class="upload-text-sub">Supports any file type • Up to 2GB each</p>
                 <input type="file" id="fileInput" multiple style="display: none;">
             </div>
-            <div id="uploadProgress" class="upload-progress" style="display: none;">
-                <div class="progress-bar" id="progressBar"></div>
-                <span id="progressText">0%</span>
-            </div>
+
             <div id="uploadStatus" class="status-message"></div>
+
+            <!-- Upload Queue -->
+            <div id="uploadQueue" class="upload-queue"></div>
         </section>
 
         <!-- Files Section -->
         <section id="files" class="tab-content">
             <div class="section-header">
-                <h2>Uploaded Files</h2>
+                <h2>📁 My Files</h2>
                 <button id="refreshBtn" class="btn-secondary">🔄 Refresh</button>
             </div>
             <div id="filesList" class="files-list"></div>
@@ -55,10 +57,8 @@
         <!-- Telegram Status Section -->
         <section id="telegram" class="tab-content">
             <div class="section-header">
-                <h2>Telegram Upload Queue</h2>
-                <button id="startTelegramBtn" class="btn-primary">Start Telegram Sync</button>
+                <h2>📱 Telegram Upload Queue</h2>
             </div>
-            <div id="telegramStatus" class="telegram-status"></div>
             <div id="telegramQueue" class="telegram-queue"></div>
         </section>
 

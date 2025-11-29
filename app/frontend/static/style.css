@@ -8,7 +8,7 @@ body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     min-height: 100vh;
-    padding: 20px;
+    padding: 10px;
 }
 
 .container {
@@ -23,17 +23,17 @@ body {
 header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
-    padding: 40px 20px;
+    padding: 30px 20px;
     text-align: center;
 }
 
 header h1 {
-    font-size: 2.5em;
-    margin-bottom: 10px;
+    font-size: 2em;
+    margin-bottom: 8px;
 }
 
 header p {
-    font-size: 1.1em;
+    font-size: 0.95em;
     opacity: 0.9;
 }
 
@@ -47,15 +47,16 @@ header p {
 
 .tab-btn {
     flex: 1;
-    padding: 15px 20px;
+    padding: 12px 15px;
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 1em;
+    font-size: 0.95em;
     color: #666;
     transition: all 0.3s;
     white-space: nowrap;
     border-bottom: 3px solid transparent;
+    min-width: fit-content;
 }
 
 .tab-btn:hover {
@@ -72,7 +73,7 @@ header p {
 /* Tab Content */
 .tab-content {
     display: none;
-    padding: 30px;
+    padding: 20px;
     animation: fadeIn 0.3s;
 }
 
@@ -87,13 +88,14 @@ header p {
 
 /* Secret Key Container */
 .secret-key-container {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
     padding: 15px;
-    background: #f5f5f5;
+    background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
     border-radius: 8px;
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-wrap: wrap;
 }
 
 .secret-key-container label {
@@ -104,6 +106,7 @@ header p {
 
 .secret-key-input {
     flex: 1;
+    min-width: 150px;
     padding: 10px;
     border: 2px solid #ddd;
     border-radius: 6px;
@@ -137,66 +140,52 @@ header p {
 .upload-area {
     border: 3px dashed #667eea;
     border-radius: 10px;
-    padding: 50px 20px;
+    padding: 40px 20px;
     text-align: center;
     cursor: pointer;
     transition: all 0.3s;
     background: rgba(102, 126, 234, 0.05);
+    margin-bottom: 20px;
 }
 
 .upload-area:hover {
     border-color: #764ba2;
     background: rgba(118, 75, 162, 0.05);
+    transform: scale(1.01);
 }
 
 .upload-area.dragover {
     border-color: #764ba2;
     background: rgba(118, 75, 162, 0.1);
+    transform: scale(1.02);
 }
 
 .upload-icon {
-    width: 60px;
-    height: 60px;
+    width: 50px;
+    height: 50px;
     color: #667eea;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
 }
 
-.upload-area p {
-    color: #666;
-    font-size: 1.1em;
+.upload-text-main {
+    color: #333;
+    font-size: 1.05em;
+    font-weight: 500;
+    margin-bottom: 5px;
 }
 
-/* Progress */
-.upload-progress {
-    margin-top: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.progress-bar {
-    flex: 1;
-    height: 8px;
-    background: #e0e0e0;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.progress-bar::after {
-    content: '';
-    display: block;
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #667eea, #764ba2);
-    transition: width 0.3s;
+.upload-text-sub {
+    color: #999;
+    font-size: 0.9em;
 }
 
 /* Status Messages */
 .status-message {
-    margin-top: 15px;
+    margin-bottom: 15px;
     padding: 12px;
     border-radius: 6px;
     display: none;
+    animation: slideIn 0.3s;
 }
 
 .status-message.success {
@@ -213,25 +202,114 @@ header p {
     display: block;
 }
 
+@keyframes slideIn {
+    from { transform: translateY(-10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Upload Queue */
+.upload-queue {
+    display: grid;
+    gap: 12px;
+}
+
+.upload-item {
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 12px;
+    animation: slideIn 0.3s;
+}
+
+.upload-item-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.file-icon {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 0.8em;
+    font-weight: bold;
+}
+
+.upload-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.upload-item-name {
+    font-weight: 500;
+    color: #333;
+    word-break: break-word;
+    font-size: 0.95em;
+}
+
+.upload-item-size {
+    font-size: 0.8em;
+    color: #999;
+}
+
+.upload-progress-wrapper {
+    background: #e0e0e0;
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.upload-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    width: 0%;
+    transition: width 0.3s;
+}
+
+.upload-progress-text {
+    font-size: 0.75em;
+    color: #666;
+    text-align: right;
+}
+
+.upload-item.completed {
+    background: #f0f8f0;
+    border-color: #28a745;
+}
+
+.upload-item.completed .file-icon {
+    background: #28a745;
+}
+
 /* Section Headers */
 .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .section-header h2 {
     color: #333;
+    font-size: 1.3em;
 }
 
 /* Buttons */
 .btn-primary, .btn-secondary {
-    padding: 10px 20px;
+    padding: 10px 16px;
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 0.95em;
+    font-size: 0.9em;
     transition: all 0.3s;
 }
 
@@ -262,10 +340,11 @@ header p {
 }
 
 .file-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 15px;
+    align-items: start;
+    padding: 12px;
     background: #f9f9f9;
     border-radius: 8px;
     border-left: 4px solid #667eea;
@@ -274,37 +353,47 @@ header p {
 .file-info h3 {
     color: #333;
     margin-bottom: 5px;
-    font-size: 1em;
+    font-size: 0.95em;
+    word-break: break-word;
 }
 
 .file-meta {
-    font-size: 0.85em;
+    font-size: 0.8em;
     color: #999;
     display: flex;
-    gap: 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.telegram-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.telegram-badge.pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.telegram-badge.uploaded {
+    background: #d4edda;
+    color: #155724;
 }
 
 .file-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
 }
 
 .btn-small {
-    padding: 6px 12px;
-    font-size: 0.85em;
+    padding: 6px 10px;
+    font-size: 0.8em;
     border: none;
     border-radius: 4px;
     cursor: pointer;
     transition: all 0.2s;
-}
-
-.btn-send-telegram {
-    background: #0088cc;
-    color: white;
-}
-
-.btn-send-telegram:hover {
-    background: #0077b6;
 }
 
 .btn-delete {
@@ -314,29 +403,19 @@ header p {
 
 .btn-delete:hover {
     background: #c82333;
+    transform: scale(1.05);
 }
 
-/* Telegram Status */
-.telegram-status {
-    padding: 15px;
-    background: #e3f2fd;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    border-left: 4px solid #0088cc;
-}
-
+/* Telegram Queue */
 .telegram-queue {
     display: grid;
-    gap: 10px;
+    gap: 12px;
 }
 
 .queue-item {
     padding: 12px;
     background: #f5f5f5;
     border-radius: 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     border-left: 3px solid #ffc107;
 }
 
@@ -350,11 +429,23 @@ header p {
     background: #f8f0f0;
 }
 
+.queue-item strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #333;
+    word-break: break-word;
+}
+
+.queue-item p {
+    font-size: 0.8em;
+    color: #666;
+}
+
 /* Statistics */
 .stats-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
 }
 
 .stat-card {
@@ -367,35 +458,153 @@ header p {
 }
 
 .stat-card h3 {
-    font-size: 0.9em;
+    font-size: 0.85em;
     opacity: 0.9;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    font-weight: 500;
 }
 
 .stat-number, .stat-size {
-    font-size: 2.5em;
+    font-size: 2.2em;
     font-weight: bold;
 }
 
 /* Responsive */
-@media (max-width: 600px) {
+@media (max-width: 768px) {
     header h1 {
-        font-size: 1.8em;
-    }
-
-    .tabs {
-        flex-wrap: wrap;
+        font-size: 1.6em;
     }
 
     .tab-btn {
-        flex-basis: 50%;
+        padding: 10px 12px;
+        font-size: 0.85em;
+    }
+
+    .tab-content {
+        padding: 15px;
+    }
+
+    .secret-key-container {
+        gap: 8px;
+    }
+
+    .secret-key-input {
+        min-width: 120px;
     }
 
     .upload-area {
         padding: 30px 15px;
     }
 
+    .upload-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .upload-text-main {
+        font-size: 1em;
+    }
+
+    .file-item {
+        grid-template-columns: 1fr;
+    }
+
+    .file-actions {
+        width: 100%;
+    }
+
+    .btn-small {
+        flex: 1;
+    }
+
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .section-header h2 {
+        font-size: 1.1em;
+    }
+
     .stat-card {
         min-width: 100%;
+    }
+
+    .stat-number, .stat-size {
+        font-size: 1.8em;
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 5px;
+    }
+
+    header {
+        padding: 20px 15px;
+    }
+
+    header h1 {
+        font-size: 1.3em;
+    }
+
+    header p {
+        font-size: 0.85em;
+    }
+
+    .tabs {
+        overflow-x: auto;
+    }
+
+    .tab-btn {
+        padding: 8px 10px;
+        font-size: 0.75em;
+    }
+
+    .tab-content {
+        padding: 12px;
+    }
+
+    .secret-key-container {
+        padding: 10px;
+    }
+
+    .secret-key-input {
+        min-width: 100px;
+        font-size: 0.9em;
+    }
+
+    .upload-area {
+        padding: 25px 10px;
+    }
+
+    .upload-icon {
+        width: 35px;
+        height: 35px;
+    }
+
+    .upload-text-main {
+        font-size: 0.9em;
+    }
+
+    .upload-text-sub {
+        font-size: 0.8em;
+    }
+
+    .file-meta {
+        font-size: 0.75em;
+        gap: 8px;
+    }
+
+    .stat-card {
+        padding: 15px 10px;
+    }
+
+    .stat-card h3 {
+        font-size: 0.75em;
+    }
+
+    .stat-number, .stat-size {
+        font-size: 1.5em;
     }
 }
