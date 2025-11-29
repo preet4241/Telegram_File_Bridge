@@ -1,7 +1,7 @@
 const API_BASE = '/api';
 
-// Store active uploads
-let activeUploads = {};
+// Store selected files for preview
+let selectedFiles = [];
 
 // Tab Navigation
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -101,6 +101,7 @@ function formatFileSize(bytes) {
     return size.toFixed(2) + ' ' + units[unitIndex];
 }
 
+// Handle file selection - show preview
 function handleFiles(files) {
     const secretKey = document.getElementById('secretKey').value;
     
@@ -111,110 +112,122 @@ function handleFiles(files) {
         return;
     }
     
-    Array.from(files).forEach(file => uploadFile(file, secretKey));
+    // Add files to selectedFiles
+    selectedFiles = Array.from(files);
+    showFilePreview();
 }
 
-function uploadFile(file, secretKey) {
-    const fileId = `file_${Date.now()}_${Math.random()}`;
+// Show file preview
+function showFilePreview() {
+    const previewSection = document.getElementById('filePreviewSection');
+    const previewList = document.getElementById('filePreviewList');
+    
+    if (selectedFiles.length === 0) {
+        previewSection.style.display = 'none';
+        return;
+    }
+    
+    previewList.innerHTML = selectedFiles.map((file, index) => `
+        <div class="file-preview-item">
+            <div class="preview-file-info">
+                <div class="file-icon">${getFileExtension(file.name)}</div>
+                <div class="file-details">
+                    <div class="file-name">${file.name}</div>
+                    <div class="file-size">${formatFileSize(file.size)}</div>
+                </div>
+            </div>
+            <div class="preview-file-actions">
+                <button class="btn-small btn-analysis" onclick="analysisFile(${index})">🔍 Analysis file</button>
+                <button class="btn-small btn-upload-telegram" onclick="uploadToTelegram(${index})">📤 Upload to telegram</button>
+                <button class="btn-small btn-remove" onclick="removeFile(${index})">✕</button>
+            </div>
+        </div>
+    `).join('');
+    
+    previewSection.style.display = 'block';
+}
+
+// Analysis file (placeholder)
+function analysisFile(index) {
+    const file = selectedFiles[index];
+    alert(`Analysis file: ${file.name}\n\nFile size: ${formatFileSize(file.size)}\n\nFunction coming soon...`);
+}
+
+// Upload single file to Telegram
+function uploadToTelegram(index) {
+    const secretKey = document.getElementById('secretKey').value;
+    const file = selectedFiles[index];
+    
     const formData = new FormData();
     formData.append('file', file);
     formData.append('secret_key', secretKey);
     
-    const uploadQueue = document.getElementById('uploadQueue');
+    // Show uploading status
+    const previewList = document.getElementById('filePreviewList');
+    const items = previewList.querySelectorAll('.file-preview-item');
+    const item = items[index];
+    item.classList.add('uploading');
     
-    // Create upload item
-    const uploadItem = document.createElement('div');
-    uploadItem.className = 'upload-item';
-    uploadItem.id = fileId;
-    uploadItem.innerHTML = `
-        <div class="upload-item-header">
-            <div class="file-icon">${getFileExtension(file.name)}</div>
-            <div class="upload-item-info">
-                <div class="upload-item-name">${file.name}</div>
-                <div class="upload-item-size">${formatFileSize(file.size)}</div>
-            </div>
-        </div>
-        <div class="upload-progress-wrapper">
-            <div class="upload-progress-bar" id="progress_${fileId}"></div>
-        </div>
-        <div class="upload-progress-text" id="progressText_${fileId}">0%</div>
-    `;
+    // Disable buttons
+    const buttons = item.querySelectorAll('button');
+    buttons.forEach(btn => btn.disabled = true);
     
-    uploadQueue.appendChild(uploadItem);
-    
-    const xhr = new XMLHttpRequest();
-    
-    xhr.upload.addEventListener('progress', (e) => {
-        if (e.lengthComputable) {
-            const percentComplete = (e.loaded / e.total) * 100;
-            const progressBar = document.getElementById(`progress_${fileId}`);
-            const progressText = document.getElementById(`progressText_${fileId}`);
-            if (progressBar) progressBar.style.width = percentComplete + '%';
-            if (progressText) progressText.textContent = Math.round(percentComplete) + '%';
-        }
-    });
-    
-    xhr.addEventListener('load', () => {
-        const progressBar = document.getElementById(`progress_${fileId}`);
-        const progressText = document.getElementById(`progressText_${fileId}`);
-        
-        if (progressBar) progressBar.style.width = '100%';
-        if (progressText) progressText.textContent = '100%';
-        
-        if (xhr.status === 200) {
-            const response = JSON.parse(xhr.responseText);
-            const item = document.getElementById(fileId);
-            if (item) {
-                item.classList.add('completed');
-                // Update progress text to show status
-                setTimeout(() => {
-                    item.innerHTML = `
-                        <div class="upload-item-header">
-                            <div class="file-icon">✓</div>
-                            <div class="upload-item-info">
-                                <div class="upload-item-name">${file.name}</div>
-                                <div class="upload-item-size">Uploading to Telegram...</div>
-                            </div>
-                        </div>
-                    `;
-                }, 500);
-            }
-            loadFiles();
-        } else {
-            const response = JSON.parse(xhr.responseText);
-            const item = document.getElementById(fileId);
-            if (item) {
-                item.innerHTML = `
-                    <div class="upload-item-header" style="color: #dc3545;">
-                        <div class="file-icon">✗</div>
-                        <div class="upload-item-info">
-                            <div class="upload-item-name">${file.name}</div>
-                            <div class="upload-item-size">Error: ${response.error}</div>
-                        </div>
-                    </div>
-                `;
-            }
-        }
-    });
-    
-    xhr.addEventListener('error', () => {
-        const item = document.getElementById(fileId);
-        if (item) {
+    fetch(`${API_BASE}/upload`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            item.classList.remove('uploading');
+            item.classList.add('completed');
             item.innerHTML = `
-                <div class="upload-item-header" style="color: #dc3545;">
-                    <div class="file-icon">✗</div>
-                    <div class="upload-item-info">
-                        <div class="upload-item-name">${file.name}</div>
-                        <div class="upload-item-size">Upload failed</div>
+                <div class="preview-file-info">
+                    <div class="file-icon">✓</div>
+                    <div class="file-details">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">Uploading to Telegram...</div>
                     </div>
                 </div>
             `;
+            // Remove from array after 1 second
+            setTimeout(() => {
+                selectedFiles.splice(index, 1);
+                showFilePreview();
+                loadFiles();
+            }, 1000);
+        } else {
+            item.classList.remove('uploading');
+            item.classList.add('error');
+            buttons.forEach(btn => btn.disabled = false);
+            alert('Upload failed: ' + data.error);
         }
+    })
+    .catch(err => {
+        item.classList.remove('uploading');
+        item.classList.add('error');
+        buttons.forEach(btn => btn.disabled = false);
+        alert('Upload error: ' + err.message);
     });
-    
-    xhr.open('POST', `${API_BASE}/upload`);
-    xhr.send(formData);
 }
+
+// Remove file from preview
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    showFilePreview();
+}
+
+// Clear all files
+document.addEventListener('DOMContentLoaded', () => {
+    const clearBtn = document.getElementById('clearFilesBtn');
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            showFilePreview();
+            document.getElementById('fileInput').value = '';
+        });
+    }
+});
 
 // Load Files
 function loadFiles() {

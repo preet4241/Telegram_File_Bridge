@@ -24,11 +24,14 @@ A secure web application that bridges file uploads to Telegram. Users get a uniq
 - **Location**: `app/frontend/`
 - **Technology**: HTML5, CSS3, Vanilla JavaScript
 - **Features**:
-  - Secret key input with validation
-  - Drag & drop file upload with progress tracking
-  - Multiple sections: Upload, Files, Telegram Status, Statistics
+  - Two-step upload: Select & Preview → Upload to Telegram
+  - File preview section shows all selected files before upload
+  - "Analysis file" button (ready for custom function)
+  - "Upload to telegram" button for individual file upload
+  - Secret key input at bottom of upload section
+  - Drag & drop file selection
+  - Multiple tabs: Upload, Files, Telegram Status, Statistics
   - Real-time file management
-  - Concurrent file uploads
 
 ### Backend API
 - **Location**: `app/backend/app.py`
@@ -54,6 +57,7 @@ A secure web application that bridges file uploads to Telegram. Users get a uniq
   - User-specific uploads
   - Non-blocking background service
   - **Performance Optimized**: Uses cryptg for 5-10x faster encryption
+  - **Caption Format**: Only filename (no extra metadata)
 
 ## File Structure
 ```
@@ -112,12 +116,16 @@ python bot_setup.py
 ```
 This creates a test user and prints a 12-digit secret key to use.
 
-### 2. Use Web UI
-1. Copy the secret key
-2. Go to Upload section
-3. Paste key - it validates in real-time
-4. Upload files (single or multiple)
-5. Files appear in "My Files" tab
+### 2. Use Web UI (New Two-Step Flow)
+1. Click Upload area or drag files
+2. Select files (1 or multiple)
+3. Files appear in "Selected Files" preview section
+4. Enter secret key at bottom (if not already entered)
+5. For each file:
+   - **🔍 Analysis file** - Analyze file details (function customizable)
+   - **📤 Upload to telegram** - Upload file to Telegram
+6. File status updates in real-time
+7. Completed files shown in "My Files" tab
 
 ### 3. Telegram Bot Configuration (Required for actual Telegram uploads)
 Get credentials from https://my.telegram.org:
@@ -178,13 +186,17 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 
 ## Completed Features
 1. ✅ Key generation and validation
-2. ✅ Web UI with key input + responsive design
-3. ✅ User-file association
-4. ✅ Telethon client for Telegram uploads
-5. ✅ Performance optimizations (cryptg + parallel uploads)
-6. ✅ Auto-delete files after upload
-7. ✅ Real-time statistics & status tracking
-8. ✅ Ready for production deployment
+2. ✅ Web UI with two-step upload (preview → upload)
+3. ✅ File preview section before upload
+4. ✅ "Analysis file" button (ready for function implementation)
+5. ✅ "Upload to telegram" button per file
+6. ✅ Secret key input moved to bottom
+7. ✅ User-file association
+8. ✅ Telethon client for Telegram uploads (caption: filename only)
+9. ✅ Performance optimizations (cryptg + parallel uploads)
+10. ✅ Auto-delete files after upload
+11. ✅ Real-time statistics & status tracking
+12. ✅ Ready for production deployment
 
 ## User Preferences
 - Hindustani/Hindi friendly project

@@ -22,12 +22,7 @@
 
         <!-- Upload Section -->
         <section id="upload" class="tab-content active">
-            <div class="secret-key-container">
-                <label for="secretKey">🔐 Secret Key:</label>
-                <input type="password" id="secretKey" placeholder="Enter 12-digit key" maxlength="12" inputmode="numeric" class="secret-key-input">
-                <span id="keyStatus" class="key-status"></span>
-            </div>
-
+            <!-- File Upload Area -->
             <div class="upload-area" id="uploadArea">
                 <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -41,8 +36,21 @@
 
             <div id="uploadStatus" class="status-message"></div>
 
-            <!-- Upload Queue -->
-            <div id="uploadQueue" class="upload-queue"></div>
+            <!-- File Preview Section -->
+            <div id="filePreviewSection" class="file-preview-section" style="display: none;">
+                <h3>📋 Selected Files</h3>
+                <div id="filePreviewList" class="file-preview-list"></div>
+                <div class="preview-actions">
+                    <button id="clearFilesBtn" class="btn-secondary">Clear All</button>
+                </div>
+            </div>
+
+            <!-- Secret Key Container (moved to bottom) -->
+            <div class="secret-key-container-bottom">
+                <label for="secretKey">🔐 Secret Key:</label>
+                <input type="password" id="secretKey" placeholder="Enter 12-digit key" maxlength="12" inputmode="numeric" class="secret-key-input">
+                <span id="keyStatus" class="key-status"></span>
+            </div>
         </section>
 
         <!-- Files Section -->

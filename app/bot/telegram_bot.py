@@ -124,7 +124,7 @@ async def upload_file_to_telegram(client, secret_key, file_path, file_id):
             await client.send_file(
                 int(user_info['user_id']),
                 file_path,
-                caption=f"File uploaded from bridge\n\n📁 {filename}\n📊 {file_size} bytes",
+                caption=filename,  # Only filename as caption
                 progress_callback=None  # No progress callback for speed
             )
             print(f"✅ Successfully uploaded: {filename} ({file_size} bytes)")
