@@ -194,16 +194,15 @@ function performAnalysis(file, modal) {
         'Checking integrity...',
         'Scanning for threats...',
         'Detecting DRM...',
-        'Validating structure...',
-        'Finalizing results...'
+        'Validating structure...'
     ];
     
-    const progressInterval = setInterval(() => {
+    let progressInterval = setInterval(() => {
         if (scanProgress < scanSteps.length - 1) {
             scanProgress++;
             scannerText.textContent = scanSteps[scanProgress];
         }
-    }, 800);
+    }, 600);
     
     fetch(`${API_BASE}/analyze-file`, {
         method: 'POST',
@@ -211,19 +210,32 @@ function performAnalysis(file, modal) {
     })
     .then(r => r.json())
     .then(data => {
-        clearInterval(progressInterval);
+        // Clear progress interval immediately
+        if (progressInterval) {
+            clearInterval(progressInterval);
+            progressInterval = null;
+        }
         
         // Hide scanner and show results
-        scanner.style.display = 'none';
-        results.style.display = 'block';
-        
-        // Animate results with typewriter effect
-        displayAnalysisResults(results, data);
+        setTimeout(() => {
+            scanner.style.display = 'none';
+            results.style.display = 'block';
+            
+            // Animate results with typewriter effect
+            displayAnalysisResults(results, data);
+        }, 200);
     })
     .catch(err => {
-        clearInterval(progressInterval);
-        results.style.display = 'block';
-        results.innerHTML = `<p style="color: #dc3545;">❌ Analysis failed: ${err.message}</p>`;
+        // Clear progress interval immediately
+        if (progressInterval) {
+            clearInterval(progressInterval);
+            progressInterval = null;
+        }
+        
+        setTimeout(() => {
+            results.style.display = 'block';
+            results.innerHTML = `<p style="color: #dc3545;">❌ Analysis failed: ${err.message}</p>`;
+        }, 200);
     });
 }
 
