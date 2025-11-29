@@ -187,7 +187,7 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
    - No progress callbacks (reduces overhead)
    - I/O-bound operations optimized for concurrency
 
-## File Analysis System - 20+ Advanced Real Scanning Tools + Malware Detection (Nov 29, 2025)
+## File Analysis System - 21+ Advanced Real Scanning Tools + Malware + DRM Detection (Nov 29, 2025)
 
 ### Real Scanning Tools Integrated:
 
@@ -254,6 +254,13 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
     - Risk level calculation
     - Threat pattern scoring
 
+**DRM & Content Protection (NEW):**
+21. **🎬 DRM Protection Detection** - Video/Media DRM scanning
+    - Widevine, PlayReady, FairPlay detection
+    - AACS & BD+ (Blu-ray) detection
+    - CSS (DVD) detection
+    - Protection level classification (3 levels)
+
 ### Security Features:
 - ✅ Cryptographic integrity verification (MD5, SHA256)
 - ✅ Magic byte binary signature detection (16+ signatures)
@@ -286,8 +293,9 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 - **Executables**: exe, dll, sys, msi (+ PE analysis)
 - **Code**: py, js, java, cpp, c (+ syntax validation)
 
-### API Endpoint:
-- `POST /api/analyze-file` - Real analysis with 20+ tools per file type
+### API Endpoints:
+- `POST /api/analyze-file` - Real analysis with 21+ tools per file type
+- Includes DRM detection for videos automatically
 
 ### Malware Detection Examples:
 - **Process Injection** - Detects CreateRemoteThread, WriteProcessMemory
@@ -296,6 +304,46 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 - **Code Execution** - Finds ShellExecute, WinExec, cmd.exe patterns
 - **Trojan Indicators** - Detects suspicious imports and API usage
 - **Behavioral Masquerading** - Finds .exe.txt, .dll.doc double extensions
+
+## DRM Protection Levels (Nov 29, 2025)
+
+### Level 1 - Basic DRM (Low Protection)
+- **Systems**: CENC, Clear Key Encryption, CBCS
+- **Use Case**: Less restricted content, educational materials
+- **Playback**: Standard player support
+- **Restrictions**: Minimal licensing requirements
+- **Examples**: Some free/low-cost streaming content
+
+### Level 2 - Standard DRM (Medium Protection)
+- **Systems**: Windows Media, HDCP, CENC encryption
+- **Use Case**: Commercial video content, premium features
+- **Playback**: Requires certified players
+- **Restrictions**: Display output protection, basic device binding
+- **Examples**: Web-based premium video platforms
+
+### Level 3 - High DRM/Streaming DRM (High Protection)
+- **Systems**: Widevine (Google), PlayReady (Microsoft), FairPlay (Apple)
+- **Use Case**: Premium movies, TV shows, high-value content
+- **Playback**: Secure playback required, device verification mandatory
+- **Restrictions**: 
+  - License server authentication needed
+  - Restricted to authorized devices only
+  - Time-limited playback licenses
+  - Encrypted transmission + secure key exchange
+  - Device binding & persistent protection
+- **Examples**: Netflix, Disney+, Amazon Prime Video, HBO Max
+
+### Blu-ray/Physical Media DRM (Extra High)
+- **Systems**: AACS (Advanced Access Content System), BD+ Protection
+- **Use Case**: Physical media protection
+- **Protection**: Industry-standard physical content protection
+- **Playback**: Restricted to licensed Blu-ray players only
+
+### DVD Protection
+- **Systems**: CSS (Content Scramble System)
+- **Use Case**: DVD-Video protection
+- **Playback**: CSS-compliant DVD players required
+- **Note**: Legacy protection, relatively easy to bypass
 
 ## Completed Features
 1. ✅ Key generation and validation

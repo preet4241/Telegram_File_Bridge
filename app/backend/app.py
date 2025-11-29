@@ -376,9 +376,10 @@ def scan_code(filepath, filename):
     }
 
 def scan_video(filepath, filename):
-    """Video analysis with ffprobe + mutagen"""
+    """Video analysis with ffprobe + mutagen + DRM detection"""
     details = {}
-    checks = ['✓ Codec validation', '✓ Container integrity', '✓ Stream analysis', '✓ FFprobe scan']
+    checks = ['✓ Codec validation', '✓ Container integrity', '✓ Stream analysis', 
+              '✓ FFprobe scan', '✓ DRM protection detection']
     ext = os.path.splitext(filename)[1].lower()
     
     try:
@@ -401,13 +402,23 @@ def scan_video(filepath, filename):
         except:
             pass
         
-        details['drm_detected'] = 'None'
+        # DRM protection detection
+        drm = scan_drm_protection(filepath, filename)
+        if drm['drm_detected']:
+            details['drm_protected'] = 'Yes ⚠️'
+            details['protection_level'] = drm['protection_level']
+            details['drm_systems'] = ', '.join(drm['drm_systems'][:3])
+            details['playback_restrictions'] = drm['playback_restrictions']
+        else:
+            details['drm_protected'] = 'No'
+            details['protection_level'] = 'None'
+        
         details['encryption'] = 'Not encrypted'
     except Exception as e:
         details['error'] = str(e)
     
     return {
-        'scan_type': '🎬 Video Analysis',
+        'scan_type': '🎬 Video Analysis + DRM Detection',
         'checks': checks,
         'security_level': 'Safe',
         'details': details
@@ -649,6 +660,99 @@ def scan_file_behavior(filepath, filename):
         pass
     
     return behavior_info
+
+def scan_drm_protection(filepath, filename):
+    """Detect DRM protection in videos and media files"""
+    drm_info = {
+        'drm_detected': False,
+        'protection_level': 'None',
+        'drm_systems': [],
+        'drm_description': 'No DRM protection detected',
+        'playback_restrictions': [],
+        'protection_schemes': []
+    }
+    
+    try:
+        with open(filepath, 'rb') as f:
+            data = f.read(min(100000, os.path.getsize(filepath)))
+        
+        # DRM detection signatures and patterns
+        drm_patterns = {
+            # CENC/Common Encryption
+            (b'cenc', 'CENC (Common Encryption)'),
+            (b'cbcs', 'CBCS (CBC with Explicit IV)'),
+            (b'enca', 'Clear Key Encryption'),
+            
+            # PlayReady (Microsoft)
+            (b'PlayReady', 'PlayReady (Microsoft)'),
+            (b'MSPR', 'PlayReady Header'),
+            (b'WM\x00\x00', 'Windows Media'),
+            
+            # Widevine (Google)
+            (b'widevine', 'Widevine (Google)'),
+            (b'pssh', 'PSSH Box (Widevine/PlayReady)'),
+            
+            # FairPlay (Apple)
+            (b'frma', 'FairPlay (Apple)'),
+            (b'sinf', 'iTunes Protected Audio'),
+            
+            # HDCP
+            (b'HDCP', 'HDCP Protection'),
+            
+            # CSS (Content Scramble System)
+            (b'CSS', 'CSS Protection (DVDs)'),
+            
+            # BD+ (Blu-ray)
+            (b'BD+', 'BD+ Protection (Blu-ray)'),
+            
+            # AACS (Advanced Access Content System)
+            (b'AACS', 'AACS Protection (Blu-ray)'),
+        }
+        
+        detected_drm = []
+        drm_level = 'None'
+        
+        for pattern, description in drm_patterns:
+            if pattern in data:
+                detected_drm.append(description)
+                drm_info['drm_detected'] = True
+        
+        if drm_info['drm_detected']:
+            drm_info['drm_systems'] = detected_drm[:5]
+            
+            # Determine protection level based on DRM systems
+            high_level_drm = ['Widevine', 'PlayReady', 'FairPlay', 'AACS', 'BD+']
+            medium_level_drm = ['CENC', 'HDCP', 'Windows Media']
+            
+            for drm in detected_drm:
+                if any(h in drm for h in high_level_drm):
+                    drm_level = 'Level 3 - High (Streaming DRM)'
+                elif any(m in drm for m in medium_level_drm):
+                    if drm_level != 'Level 3 - High (Streaming DRM)':
+                        drm_level = 'Level 2 - Medium (Standard DRM)'
+                elif drm_level == 'None':
+                    drm_level = 'Level 1 - Low (Basic DRM)'
+            
+            drm_info['protection_level'] = drm_level
+            
+            # Add playback restrictions based on DRM type
+            if 'Widevine' in detected_drm or 'PlayReady' in detected_drm or 'FairPlay' in detected_drm:
+                drm_info['playback_restrictions'] = [
+                    'Device verification required',
+                    'License server authentication needed',
+                    'Restricted to authorized devices',
+                    'Time-limited playback licenses'
+                ]
+                drm_info['protection_schemes'] = [
+                    'Encrypted transmission',
+                    'Secure key exchange',
+                    'Device binding'
+                ]
+        
+    except:
+        pass
+    
+    return drm_info
 
 def compute_file_hash(filepath):
     """Compute MD5 and SHA256 hashes for integrity verification"""
