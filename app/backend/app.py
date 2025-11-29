@@ -16,11 +16,11 @@ import tarfile
 import chardet
 try:
     from python_pptx import Presentation
-except ImportError:
+except (ImportError, ModuleNotFoundError):
     Presentation = None
 try:
     import PyPDF2
-except ImportError:
+except (ImportError, ModuleNotFoundError):
     PyPDF2 = None
 try:
     import piexif
@@ -306,12 +306,15 @@ def scan_document(filepath, filename):
                     pass
             details['has_macros'] = 'No'
         elif ext in ['.docx']:
-            from python_docx import Document
-            doc = Document(filepath)
-            details['paragraphs'] = len(doc.paragraphs)
-            details['tables'] = len(doc.tables)
-            details['images'] = len([rel for rel in doc.part.rels.values() if 'image' in rel.reltype])
-            details['has_macros'] = 'No'
+            try:
+                from python_docx import Document
+                doc = Document(filepath)
+                details['paragraphs'] = len(doc.paragraphs)
+                details['tables'] = len(doc.tables)
+                details['images'] = len([rel for rel in doc.part.rels.values() if 'image' in rel.reltype])
+                details['has_macros'] = 'No'
+            except:
+                details['has_macros'] = 'No'
         elif ext in ['.pptx']:
             if Presentation:
                 prs = Presentation(filepath)
@@ -323,10 +326,11 @@ def scan_document(filepath, filename):
             with open(filepath, 'rb') as f:
                 raw = f.read(4096)
                 encoding = chardet.detect(raw)
-                details['encoding'] = encoding.get('encoding', 'Unknown')
-                details['confidence'] = f"{encoding.get('confidence', 0)*100:.1f}%"
+                enc_name = encoding.get('encoding') if encoding else 'utf-8'
+                details['encoding'] = enc_name or 'Unknown'
+                details['confidence'] = f"{(encoding.get('confidence', 0) or 0)*100:.1f}%"
                 # Scan for suspicious patterns
-                text = raw.decode(encoding.get('encoding', 'utf-8', errors='ignore'), errors='ignore')
+                text = raw.decode(enc_name or 'utf-8', errors='ignore')
                 details['has_urls'] = 'Yes' if 'http' in text.lower() else 'No'
         
         details['encrypted'] = 'No'
@@ -442,11 +446,12 @@ def scan_executable(filepath, filename):
               '✓ Suspicious API detection', '✓ String analysis']
     try:
         if pefile:
-            pe = pefile.PE(filepath)
-            details['machine'] = str(pe.FILE_HEADER.Machine)
-            details['sections'] = len(pe.sections)
-            if hasattr(pe, 'DIRECTORY_ENTRY_IMPORT'):
-                details['imports'] = len(pe.DIRECTORY_ENTRY_IMPORT)
+            pe_obj = pefile.PE(filepath)
+            if pe_obj and hasattr(pe_obj, 'FILE_HEADER'):
+                details['machine'] = str(pe_obj.FILE_HEADER.Machine)
+                details['sections'] = len(pe_obj.sections)
+                if hasattr(pe_obj, 'DIRECTORY_ENTRY_IMPORT'):
+                    details['imports'] = len(pe_obj.DIRECTORY_ENTRY_IMPORT)
         
         # Add malware scanning
         malware = scan_malware_patterns(filepath)
