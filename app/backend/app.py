@@ -531,6 +531,38 @@ def scan_crypto(filepath):
     except:
         return {'entropy': 'Unknown'}
 
+def read_file_intelligently(filepath, max_single_chunk=5000000):
+    """Read file intelligently - small files fully, large files in chunks"""
+    try:
+        file_size = os.path.getsize(filepath)
+        
+        if file_size <= max_single_chunk:
+            # Small file - read entire
+            with open(filepath, 'rb') as f:
+                return f.read()
+        else:
+            # Large file - read beginning, middle, and end chunks (faster!)
+            chunk_size = max_single_chunk // 3
+            chunks = []
+            
+            with open(filepath, 'rb') as f:
+                # Beginning chunk
+                chunks.append(f.read(chunk_size))
+                
+                # Middle chunk (if file is large enough)
+                if file_size > chunk_size * 4:
+                    f.seek(file_size // 2 - chunk_size // 2)
+                    chunks.append(f.read(chunk_size))
+                
+                # End chunk
+                f.seek(max(0, file_size - chunk_size))
+                chunks.append(f.read(chunk_size))
+            
+            return b''.join(chunks)
+    except:
+        with open(filepath, 'rb') as f:
+            return f.read(max_single_chunk)
+
 def scan_malware_patterns(filepath):
     """Malware pattern detection and signature analysis"""
     malware_info = {
@@ -540,8 +572,8 @@ def scan_malware_patterns(filepath):
     }
     
     try:
-        with open(filepath, 'rb') as f:
-            data = f.read(min(100000, os.path.getsize(filepath)))
+        # Chunk-based reading for large files, full read for small ones
+        data = read_file_intelligently(filepath, max_single_chunk=5000000)
         
         # Known malware signatures and patterns
         suspicious_patterns = [
@@ -591,8 +623,8 @@ def scan_strings(filepath):
     }
     
     try:
-        with open(filepath, 'rb') as f:
-            data = f.read()
+        # Chunk-based reading for large files, full read for small ones
+        data = read_file_intelligently(filepath, max_single_chunk=5000000)
         
         # Extract ASCII strings
         text = ''.join(chr(b) if 32 <= b < 127 else '' for b in data)
@@ -689,8 +721,8 @@ def scan_drm_protection(filepath, filename):
     }
     
     try:
-        with open(filepath, 'rb') as f:
-            data = f.read(min(10000000, os.path.getsize(filepath)))  # Read up to 10MB
+        # Chunk-based reading for large video files - super fast!
+        data = read_file_intelligently(filepath, max_single_chunk=10000000)
         
         # HIGH CONFIDENCE DRM DETECTION - Multiple confirmations needed
         detected_drm = []
