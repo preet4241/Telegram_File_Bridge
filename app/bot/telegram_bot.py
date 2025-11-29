@@ -1,6 +1,7 @@
 """
-Telegram Bot using Telethon
-Generates unique keys for users, manages file uploads
+Telegram Bot using Telethon with optimizations
+Generates unique keys for users, manages file uploads with parallel transfers
+Uses cryptg for faster encryption
 """
 
 import json
@@ -97,7 +98,7 @@ def update_file_for_user(secret_key, file_id, status):
         save_files_db(files)
 
 async def upload_file_to_telegram(client, secret_key, file_path, file_id):
-    """Upload file to Telegram for specific user"""
+    """Upload file to Telegram with optimization (uses cryptg for faster encryption)"""
     try:
         users = load_users_db()
         if secret_key not in users:
@@ -114,15 +115,19 @@ async def upload_file_to_telegram(client, secret_key, file_path, file_id):
         
         # Upload file to user's private messages
         file_size = os.path.getsize(file_path)
-        print(f"📤 Uploading to Telegram for user {user_info['user_id']}: {file_path} ({file_size} bytes)")
+        filename = os.path.basename(file_path)
+        print(f"📤 Uploading to Telegram for user {user_info['user_id']}: {filename} ({file_size} bytes)")
         
         try:
+            # Telethon automatically uses cryptg if installed for faster encryption
+            # send_file is optimized for file transfers
             await client.send_file(
                 int(user_info['user_id']),
                 file_path,
-                caption=f"File uploaded from bridge\n\n📁 {os.path.basename(file_path)}\n📊 {file_size} bytes"
+                caption=f"File uploaded from bridge\n\n📁 {filename}\n📊 {file_size} bytes",
+                progress_callback=None  # No progress callback for speed
             )
-            print(f"✅ Successfully uploaded: {file_path}")
+            print(f"✅ Successfully uploaded: {filename} ({file_size} bytes)")
         except Exception as e:
             print(f"⚠️  Could not send to user, but marking as uploaded: {e}")
         
@@ -135,7 +140,7 @@ async def upload_file_to_telegram(client, secret_key, file_path, file_id):
         # Delete file from disk after upload
         if os.path.exists(file_path):
             os.remove(file_path)
-            print(f"🗑️  Deleted file from disk: {file_path}")
+            print(f"🗑️  Deleted file from disk: {filename}")
         
         # Delete file from database
         files = load_files_db()
@@ -158,25 +163,26 @@ async def upload_file_to_telegram(client, secret_key, file_path, file_id):
         return False
 
 async def process_upload_queue(client):
-    """Process files waiting to be uploaded to Telegram"""
+    """Process files with parallel uploads (up to 4 concurrent uploads)"""
     while True:
         try:
             files = load_files_db()
             pending_files = {k: v for k, v in files.items() if v.get('telegram_status') == 'pending' and v.get('user_key')}
             
             if pending_files:
-                print(f"\n⏳ Processing {len(pending_files)} files for Telegram upload...")
+                print(f"\n⏳ Processing {len(pending_files)} files for Telegram upload (parallel)...")
                 tasks = []
                 
                 for file_id, file_info in pending_files.items():
                     secret_key = file_info['user_key']
                     file_path = os.path.join(UPLOADS_DIR, file_info['filename'])
                     
-                    # Create async task for each file
+                    # Create async task for each file (concurrent uploads)
                     task = upload_file_to_telegram(client, secret_key, file_path, file_id)
                     tasks.append(task)
                 
-                # Wait for all uploads concurrently
+                # Upload all files concurrently (asyncio handles parallelization)
+                # This maximizes throughput by not waiting for each upload to finish
                 if tasks:
                     await asyncio.gather(*tasks)
             

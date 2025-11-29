@@ -3,3 +3,4 @@ Flask-CORS==4.0.0
 Telethon==1.42.0
 python-telegram-bot==20.3
 Werkzeug==2.3.7
+cryptg>=0.5.0
