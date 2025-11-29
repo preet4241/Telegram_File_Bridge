@@ -10,7 +10,6 @@ app = Flask(__name__, template_folder='../frontend', static_folder='../frontend/
 CORS(app)
 
 UPLOAD_FOLDER = '../uploads'
-ALLOWED_EXTENSIONS = {'pdf', 'txt', 'png', 'jpg', 'jpeg', 'gif', 'zip', 'rar', 'mp4', 'mkv', 'avi', 'doc', 'docx', 'xls', 'xlsx'}
 MAX_FILE_SIZE = 2147483648  # 2GB
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -44,7 +43,8 @@ def save_users_db():
         json.dump(USERS_DB, f, indent=2)
 
 def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+    # Accept all file types - no restrictions
+    return True
 
 @app.route('/')
 def index():
