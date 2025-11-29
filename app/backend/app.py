@@ -1068,7 +1068,7 @@ def delete_file(file_id):
 
 @app.route('/api/analyze-file', methods=['POST'])
 def analyze_file():
-    """Analyze file without uploading"""
+    """Analyze file without uploading - with progressive results"""
     if 'file' not in request.files:
         return jsonify({'error': 'No file provided'}), 400
     
@@ -1083,6 +1083,10 @@ def analyze_file():
     try:
         file_type = get_file_type(file.filename, temp_path)
         analysis = analyze_file_content(temp_path, file_type, file.filename)
+        
+        # Add timestamp to show when analysis completed
+        analysis['analysis_complete'] = True
+        analysis['timestamp'] = datetime.now().isoformat()
         
         return jsonify(analysis), 200
     except Exception as e:

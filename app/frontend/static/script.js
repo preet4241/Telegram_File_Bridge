@@ -183,16 +183,37 @@ function performAnalysis(file, modal) {
     const formData = new FormData();
     formData.append('file', file);
     
+    const scanner = modal.querySelector('.scanning-animation');
+    const results = modal.querySelector('#analysisResults');
+    const scannerText = scanner.querySelector('.scanner-text');
+    
+    // Show initial progress
+    let scanProgress = 0;
+    const scanSteps = [
+        'Analyzing file...',
+        'Checking integrity...',
+        'Scanning for threats...',
+        'Detecting DRM...',
+        'Validating structure...',
+        'Finalizing results...'
+    ];
+    
+    const progressInterval = setInterval(() => {
+        if (scanProgress < scanSteps.length - 1) {
+            scanProgress++;
+            scannerText.textContent = scanSteps[scanProgress];
+        }
+    }, 800);
+    
     fetch(`${API_BASE}/analyze-file`, {
         method: 'POST',
         body: formData
     })
     .then(r => r.json())
     .then(data => {
-        // Hide scanner and show results
-        const scanner = modal.querySelector('.scanning-animation');
-        const results = modal.querySelector('#analysisResults');
+        clearInterval(progressInterval);
         
+        // Hide scanner and show results
         scanner.style.display = 'none';
         results.style.display = 'block';
         
@@ -200,14 +221,15 @@ function performAnalysis(file, modal) {
         displayAnalysisResults(results, data);
     })
     .catch(err => {
-        const results = modal.querySelector('#analysisResults');
+        clearInterval(progressInterval);
         results.style.display = 'block';
         results.innerHTML = `<p style="color: #dc3545;">❌ Analysis failed: ${err.message}</p>`;
     });
 }
 
 function displayAnalysisResults(container, analysis) {
-    container.innerHTML = `
+    // Build HTML with staggered rendering
+    let html = `
         <div class="analysis-section">
             <div class="section-title">📋 Scan Type</div>
             <div class="typewriter-text">${analysis.scan_type}</div>
@@ -228,28 +250,44 @@ function displayAnalysisResults(container, analysis) {
         <div class="analysis-section">
             <div class="section-title">📊 File Details</div>
             <div class="details-grid">
-                ${Object.entries(analysis.details).map(([key, value]) => `
-                    <div class="detail-item">
-                        <span class="detail-label">${key.replace(/_/g, ' ')}:</span>
-                        <span class="detail-value">${value}</span>
-                    </div>
-                `).join('')}
+                ${Object.entries(analysis.details).map(([key, value]) => {
+                    const displayVal = typeof value === 'object' ? JSON.stringify(value).substring(0, 50) : value;
+                    return `
+                        <div class="detail-item">
+                            <span class="detail-label">${key.replace(/_/g, ' ')}:</span>
+                            <span class="detail-value" title="${displayVal}">${displayVal}</span>
+                        </div>
+                    `;
+                }).join('')}
             </div>
         </div>
         
         <div class="analysis-section">
             <div class="section-title">🔧 Technical Info</div>
             <div class="tech-info">
-                <div><strong>MIME Type:</strong> ${analysis.mime_type}</div>
-                <div><strong>File Size:</strong> ${formatFileSize(analysis.file_size)}</div>
+                <div><strong>MIME Type:</strong> ${analysis.mime_type || 'unknown'}</div>
+                <div><strong>File Size:</strong> ${formatFileSize(analysis.file_size || 0)}</div>
+                <div><strong>Status:</strong> ✅ Analysis Complete</div>
             </div>
         </div>
     `;
     
-    // Animate check items
+    container.innerHTML = html;
+    
+    // Animate items with staggered delay
     const items = container.querySelectorAll('.check-item');
     items.forEach((item, i) => {
-        item.style.animationDelay = `${i * 0.1}s`;
+        item.style.animationDelay = `${i * 0.08}s`;
+        item.style.animation = 'slideInLeft 0.5s ease-out forwards';
+        item.style.opacity = '0';
+    });
+    
+    // Animate detail items
+    const detailItems = container.querySelectorAll('.detail-item');
+    detailItems.forEach((item, i) => {
+        item.style.animationDelay = `${0.5 + i * 0.05}s`;
+        item.style.animation = 'fadeIn 0.5s ease-out forwards';
+        item.style.opacity = '0';
     });
 }
 
