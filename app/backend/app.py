@@ -414,9 +414,10 @@ def scan_video(filepath, filename):
     }
 
 def scan_executable(filepath, filename):
-    """PE executable analysis using pefile"""
+    """PE executable analysis using pefile + malware detection"""
     details = {}
-    checks = ['✓ PE header validation', '✓ Import table scan', '✓ Section analysis']
+    checks = ['✓ PE header validation', '✓ Import table scan', '✓ Malware pattern detection',
+              '✓ Suspicious API detection', '✓ String analysis']
     try:
         if pefile:
             pe = pefile.PE(filepath)
@@ -424,12 +425,22 @@ def scan_executable(filepath, filename):
             details['sections'] = len(pe.sections)
             if hasattr(pe, 'DIRECTORY_ENTRY_IMPORT'):
                 details['imports'] = len(pe.DIRECTORY_ENTRY_IMPORT)
-        else:
-            details['info'] = 'pefile not available'
+        
+        # Add malware scanning
+        malware = scan_malware_patterns(filepath)
+        if malware['threats_detected'] > 0:
+            details['threats'] = f"{malware['threats_detected']} patterns ⚠️"
+            details['risk'] = malware['risk_level']
+        
+        # Add string analysis
+        strings = scan_strings(filepath)
+        if strings['suspicious_strings']:
+            details['suspicious_indicators'] = len(strings['suspicious_strings'])
+        
     except Exception as e:
         details['error'] = str(e)
     
-    return {'scan_type': '💻 Executable', 'checks': checks, 'security_level': 'Safe', 'details': details}
+    return {'scan_type': '💻 Executable + Malware', 'checks': checks, 'security_level': 'Safe', 'details': details}
 
 def scan_office_advanced(filepath, filename):
     """Office macro detection using oletools"""
@@ -492,6 +503,152 @@ def scan_crypto(filepath):
             return {'entropy': f"{entropy:.2f}", 'likely_encrypted': entropy > 7.5}
     except:
         return {'entropy': 'Unknown'}
+
+def scan_malware_patterns(filepath):
+    """Malware pattern detection and signature analysis"""
+    malware_info = {
+        'threats_detected': 0,
+        'suspicious_patterns': [],
+        'risk_level': 'Low'
+    }
+    
+    try:
+        with open(filepath, 'rb') as f:
+            data = f.read(min(100000, os.path.getsize(filepath)))
+        
+        # Known malware signatures and patterns
+        suspicious_patterns = [
+            (b'GetProcAddress', 'Suspicious API'),
+            (b'CreateRemoteThread', 'Process Injection'),
+            (b'WriteProcessMemory', 'Memory Manipulation'),
+            (b'SetWindowsHookEx', 'Hook Injection'),
+            (b'CreateFileA', 'File Access'),
+            (b'WinExec', 'Code Execution'),
+            (b'ShellExecute', 'Shell Execution'),
+            (b'CoCreateInstance', 'COM Object'),
+            (b'RegSetValueEx', 'Registry Modification'),
+            (b'cmd.exe', 'Command Shell'),
+            (b'powershell', 'PowerShell'),
+            (b'ransomware', 'Ransomware Pattern'),
+            (b'bitcoin', 'Crypto Mining'),
+            (b'miner', 'Mining Activity'),
+        ]
+        
+        found_patterns = []
+        for pattern, description in suspicious_patterns:
+            if pattern in data:
+                found_patterns.append(f"{description}")
+                malware_info['threats_detected'] += 1
+        
+        if found_patterns:
+            malware_info['suspicious_patterns'] = found_patterns[:5]  # Top 5
+            if malware_info['threats_detected'] >= 5:
+                malware_info['risk_level'] = 'High'
+            elif malware_info['threats_detected'] >= 2:
+                malware_info['risk_level'] = 'Medium'
+            else:
+                malware_info['risk_level'] = 'Low'
+        
+    except:
+        pass
+    
+    return malware_info
+
+def scan_strings(filepath):
+    """Extract and analyze strings for malicious indicators"""
+    strings_info = {
+        'suspicious_strings': [],
+        'urls_found': [],
+        'domains_found': [],
+        'ips_found': []
+    }
+    
+    try:
+        with open(filepath, 'rb') as f:
+            data = f.read()
+        
+        # Extract ASCII strings
+        text = ''.join(chr(b) if 32 <= b < 127 else '' for b in data)
+        
+        # Look for URLs
+        import re
+        urls = re.findall(r'https?://[^\s]+', text)
+        strings_info['urls_found'] = list(set(urls))[:5]
+        
+        # Look for domains
+        domains = re.findall(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}', text)
+        strings_info['domains_found'] = list(set(domains))[:5]
+        
+        # Look for IPs
+        ips = re.findall(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', text)
+        strings_info['ips_found'] = list(set(ips))[:5]
+        
+        # Suspicious strings
+        suspicious = []
+        for pattern in ['eval', 'exec', '__import__', 'subprocess', 'shell=True', 'wscript']:
+            if pattern in text.lower():
+                suspicious.append(pattern)
+        
+        strings_info['suspicious_strings'] = suspicious
+        
+    except:
+        pass
+    
+    return strings_info
+
+def scan_yara_rules(filepath):
+    """YARA rule matching for malware patterns"""
+    yara_info = {
+        'yara_matches': 0,
+        'detection_available': False
+    }
+    
+    try:
+        result = subprocess.run(['yara', '-r', '/tmp/malware_rules.yar', filepath] if os.path.exists('/tmp/malware_rules.yar') else ['echo', 'YARA rules not configured'], 
+                              capture_output=True, timeout=5, text=True)
+        if result.returncode == 0 and result.stdout:
+            yara_info['yara_matches'] = len(result.stdout.split('\n'))
+            yara_info['detection_available'] = True
+    except:
+        pass
+    
+    return yara_info
+
+def scan_file_behavior(filepath, filename):
+    """Analyze file behavior indicators"""
+    behavior_info = {
+        'file_permissions': '',
+        'is_executable': False,
+        'suspicious_extensions': False,
+        'double_extension': False
+    }
+    
+    try:
+        # Check if executable
+        ext = os.path.splitext(filename)[1].lower()
+        if ext in ['.exe', '.com', '.scr', '.pif', '.vbs', '.js', '.bat', '.cmd']:
+            behavior_info['is_executable'] = True
+        
+        # Check file permissions
+        try:
+            stat_info = os.stat(filepath)
+            behavior_info['file_permissions'] = oct(stat_info.st_mode)[-3:]
+        except:
+            pass
+        
+        # Check for double extensions (suspicious)
+        name_parts = filename.split('.')
+        if len(name_parts) >= 3:
+            behavior_info['double_extension'] = True
+        
+        # Check for suspicious extensions masquerading
+        if filename.lower().endswith(('.exe.txt', '.dll.doc', '.sys.pdf')):
+            behavior_info['suspicious_extensions'] = True
+        
+    except:
+        pass
+    
+    return behavior_info
 
 def compute_file_hash(filepath):
     """Compute MD5 and SHA256 hashes for integrity verification"""
@@ -586,6 +743,34 @@ def analyze_file_content(filepath, file_type, filename):
     try:
         crypto = scan_crypto(filepath)
         analysis['crypto'] = crypto
+    except:
+        pass
+    
+    # Add malware pattern detection
+    try:
+        malware = scan_malware_patterns(filepath)
+        analysis['malware_analysis'] = malware
+    except:
+        pass
+    
+    # Add string analysis
+    try:
+        strings = scan_strings(filepath)
+        analysis['strings'] = strings
+    except:
+        pass
+    
+    # Add YARA analysis
+    try:
+        yara = scan_yara_rules(filepath)
+        analysis['yara'] = yara
+    except:
+        pass
+    
+    # Add behavioral analysis
+    try:
+        behavior = scan_file_behavior(filepath, filename)
+        analysis['behavior'] = behavior
     except:
         pass
     

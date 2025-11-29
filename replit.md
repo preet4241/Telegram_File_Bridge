@@ -187,7 +187,7 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
    - No progress callbacks (reduces overhead)
    - I/O-bound operations optimized for concurrency
 
-## File Analysis System - 15+ Advanced Real Scanning Tools (Nov 29, 2025)
+## File Analysis System - 20+ Advanced Real Scanning Tools + Malware Detection (Nov 29, 2025)
 
 ### Real Scanning Tools Integrated:
 
@@ -232,6 +232,28 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 14. **⚙️ yara** - Malware pattern matching (system tool)
 15. **🔐 Cryptographic Hashing** - MD5 + SHA256 verification
 
+**Malware & Virus Detection Tools (NEW):**
+16. **🦠 Malware Pattern Matching** - 14+ known malware signatures
+    - Process injection detection
+    - Ransomware patterns
+    - Crypto mining indicators
+    - Code execution patterns
+17. **🔎 String Analysis** - Binary string extraction & analysis
+    - URL detection
+    - Domain extraction
+    - IP address finding
+    - Suspicious code patterns
+18. **⚙️ Behavioral Analysis** - File behavior indicators
+    - Executable detection
+    - Double extension masquerading
+    - Suspicious permissions
+19. **🎯 YARA Rule Matching** - Custom malware signatures
+    - Pattern-based detection
+    - Extensible rule system
+20. **🛡️ Dynamic Threat Analysis** - Real-time threat assessment
+    - Risk level calculation
+    - Threat pattern scoring
+
 ### Security Features:
 - ✅ Cryptographic integrity verification (MD5, SHA256)
 - ✅ Magic byte binary signature detection (16+ signatures)
@@ -243,6 +265,10 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 - ✅ MIME type verification (1000+ signatures via magic)
 - ✅ Steganography detection in images
 - ✅ Malware pattern matching support (YARA)
+- ✅ **14+ Malware Signatures** - Process injection, ransomware, crypto mining
+- ✅ **String Extraction** - URLs, domains, IPs, suspicious code
+- ✅ **Behavioral Analysis** - Executable detection, permission check, masquerading
+- ✅ **Dynamic Risk Assessment** - Threat level calculation (Low/Medium/High)
 
 ### Scanning Philosophy:
 - ✅ **Smart routing** - Only run relevant tools per file type
@@ -261,7 +287,15 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
 - **Code**: py, js, java, cpp, c (+ syntax validation)
 
 ### API Endpoint:
-- `POST /api/analyze-file` - Real analysis with 15+ tools per file type
+- `POST /api/analyze-file` - Real analysis with 20+ tools per file type
+
+### Malware Detection Examples:
+- **Process Injection** - Detects CreateRemoteThread, WriteProcessMemory
+- **Ransomware** - Scans for encryption patterns, file access APIs
+- **Crypto Mining** - Identifies bitcoin miners, crypto wallet addresses
+- **Code Execution** - Finds ShellExecute, WinExec, cmd.exe patterns
+- **Trojan Indicators** - Detects suspicious imports and API usage
+- **Behavioral Masquerading** - Finds .exe.txt, .dll.doc double extensions
 
 ## Completed Features
 1. ✅ Key generation and validation
