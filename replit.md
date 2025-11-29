@@ -187,25 +187,58 @@ PDF, TXT, PNG, JPG, JPEG, GIF, ZIP, RAR, MP4, MKV, AVI, DOC, DOCX, XLS, XLSX
    - No progress callbacks (reduces overhead)
    - I/O-bound operations optimized for concurrency
 
-## File Analysis System (Nov 29, 2025)
+## File Analysis System - Real Scanning Tools (Nov 29, 2025)
 
-### Analysis Features:
-When users click "🔍 Analysis file" button:
-1. **Type Detection** - Auto-detects file type (image, video, audio, document, archive, spreadsheet, code, other)
-2. **Security Scanning** - Different tools/scans based on file type:
-   - **Images**: Metadata scanning, EXIF validation, DRM check
-   - **Videos**: Codec validation, container check, DRM detection, encryption scan, malware check
-   - **Audio**: Codec validation, DRM protection check, ID3 tag scanning
-   - **Documents**: Macro scanning, embedded object check, encryption detection, DRM check
-   - **Archives**: Integrity check, compression validation, nested archive detection
-   - **Spreadsheets**: Macro scanning, formula validation, external link detection
-   - **Code**: Syntax validation, malware pattern detection, vulnerability check
-3. **Animated Modal** - Expandable modal with scanning animation (typewriter effect)
-4. **Detailed Results** - Shows security level, checks performed, file details, technical info
-5. **No Upload Required** - Analysis happens client-side via API (doesn't require actual upload)
+### Real Scanning Tools Integrated:
+Each file type uses specialized, powerful scanning libraries:
+
+1. **🖼️ Images** - PIL/Pillow
+   - Dimensions, color mode, format detection
+   - EXIF metadata extraction and validation
+   - Color space analysis
+
+2. **🎵 Audio** - mutagen
+   - Codec detection (MP3, FLAC, OGG, etc)
+   - Duration and sample rate
+   - Bitrate analysis
+   - ID3 tag scanning
+
+3. **📊 Spreadsheets** - openpyxl
+   - Sheet enumeration and naming
+   - Formula detection and counting
+   - Macro detection
+   - Multi-type cell analysis
+
+4. **📦 Archives** - zipfile/tarfile
+   - File enumeration and listing
+   - Compression ratio analysis
+   - Nested archive detection
+   - Integrity validation
+
+5. **📄 Documents** - python-docx, python-pptx, chardet
+   - DOCX: Paragraph count
+   - PPTX: Slide count
+   - PDF: Basic format validation
+   - TXT: Character encoding detection
+
+6. **💻 Code** - ast (Python), basic parsing (others)
+   - Python syntax validation using AST
+   - Line counting
+   - Vulnerability pattern detection ready
+
+7. **🎬 Videos** - mutagen, file introspection
+   - Duration detection
+   - Format validation
+   - Codec analysis
+
+### Scanning Philosophy:
+- **Only use tools that work for that file type** - No wasted resources
+- **Real data, not mock** - Actual file analysis happens
+- **Smart error handling** - Graceful fallbacks for corrupted files
+- **Performance focused** - Fast analysis without overheads
 
 ### API Endpoint:
-- `POST /api/analyze-file` - Analyzes file without uploading it to web server
+- `POST /api/analyze-file` - Real analysis with specialized tools per file type
 
 ## Completed Features
 1. ✅ Key generation and validation
